@@ -8,7 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 
 export const useAppointments = (selectedDate, onlyPending = false) => {
   const { user } = useContext(AuthContext); // AuthContext'ten user bilgilerini alıyoruz
-  const berberId = user?.berberId; // Berber ID'sini user objesinden alıyoruz
+  const barberId = user?.barberId; // Berber ID'sini user objesinden alıyoruz
 
   // O an animasyonla silinen kartın ID'sini tutan state
   const [removingItemId, setRemovingItemId] = useState(null);
@@ -18,13 +18,13 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
   const fetchDashboardData = async (date) => {
     const requests = [
       api.get(
-        `/dashboard/appointments/barber/${berberId}/price?status=pending&fullDate=${date}`,
+        `/dashboard/appointments/barber/${barberId}/price?status=pending&fullDate=${date}`,
       ),
       api.get(
-        `/dashboard/appointments/barber/${berberId}/price?status=approved&fullDate=${date}`,
+        `/dashboard/appointments/barber/${barberId}/price?status=approved&fullDate=${date}`,
       ),
       api.get(
-        `/dashboard/appointments/barber/${berberId}/daily?fullDate=${date}`,
+        `/dashboard/appointments/barber/${barberId}/daily?fullDate=${date}`,
       ),
     ];
 
@@ -40,10 +40,10 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
   };
   // bu dördü otomatik olarak oluşturulur ve biz sadece fonksiyonları tanımlarız. data : api den gelen veri, isLoading: ilk veri çekilirken true olur, isFetching: her veri güncellemesinde true olur, refetch: manuel olarak tekrar API çağırır
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["dashboardData", berberId, selectedDate, { onlyPending }], // Verinin benzersiz anahtarı
+    queryKey: ["dashboardData", barberId, selectedDate, { onlyPending }], // Verinin benzersiz anahtarı
     queryFn: () => fetchDashboardData(selectedDate), // Veriyi çekme fonksiyonu
-    refetchOnWindowFocus: true,
-    enabled: !!berberId, // berberId varsa çalıştır yoksa çalıştırma
+    refetchOnWindowFocus: true, // Taba geri döndüğünde veriyi otomatik tazeler
+    enabled: !!barberId, // berberId varsa çalıştır yoksa çalıştırma
   });
 
   // ✅ Onaylama Fonksiyonu
@@ -117,7 +117,7 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
 
   const invalidateDashboard = () => {
     queryClient.invalidateQueries({
-      queryKey: ["dashboardData", berberId, selectedDate],
+      queryKey: ["dashboardData", barberId, selectedDate],
     });
   };
 

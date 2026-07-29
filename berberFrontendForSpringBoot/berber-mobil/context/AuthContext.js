@@ -36,7 +36,8 @@ export const AuthProvider = ({ children }) => {
           setUser({
             email: decodedToken.sub,
             name: decodedToken.name,
-            berberId: decodedToken.berberId,
+            barberId: decodedToken.barberId,
+            role: decodedToken.role,
           });
         } else {
           setIsLoggedIn(false);
@@ -66,7 +67,7 @@ export const AuthProvider = ({ children }) => {
       setUser({
         email: decodedToken.sub,
         name: decodedToken.name,
-        berberId: decodedToken.berberId,
+        barberId: decodedToken.barberId,
         role: decodedToken.role,
       });
     } catch (error) {

@@ -137,7 +137,7 @@ export default function AppointmentsScreen() {
           data={appointments}
           keyExtractor={(item) => item.id.toString()}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+          contentContainerStyle={{ paddingBottom: 24, flexGrofw: 1 }}
           refreshControl={
             <RefreshControl
               refreshing={isPullRefreshing}
