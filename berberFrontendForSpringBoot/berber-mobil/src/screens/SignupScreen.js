@@ -32,6 +32,8 @@ export default function SignupScreen({ navigation }) {
       }
     } catch (error) {
       console.error("Kayıt sırasında hata oluştu:", error);
+      console.log("Hata Detayı:", error.response?.data);
+      console.log("Hata Durumu:", error.response?.status);
     }
   };
 

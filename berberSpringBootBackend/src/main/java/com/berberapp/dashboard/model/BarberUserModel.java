@@ -9,7 +9,7 @@ public record BarberUserModel(
         String name,
         String email,
         String password,
-        String berberId, // Hangi berberin sahibi
+        String barberId, // Hangi berberin sahibi
         String role, // Admin yetkisi vermek için
         java.time.Instant createdAt
 ) {

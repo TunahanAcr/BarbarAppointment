@@ -28,7 +28,7 @@ public class BarberUserController {
             String name,
             String email,
             String password,
-            String inviteCode, // Kullanıcı berberId yi değil ona verdiğimiz inviteCode unu girecek
+            String inviteCode, // Kullanıcı barberId yi değil ona verdiğimiz inviteCode unu girecek
             String role
     ) {}
 

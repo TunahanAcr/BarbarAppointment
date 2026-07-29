@@ -25,11 +25,11 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secretKeyString.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String name,String email, String berberId, String role) {
+    public String generateToken(String name,String email, String barberId, String role) {
         return Jwts.builder()
                 .setSubject(email) // Tokenin sahibi
                 .claim("name", name) // İçine gömdük
-                .claim("berberId", berberId) // İçine gömdüğümüz bilgi
+                .claim("barberId", barberId) // İçine gömdüğümüz bilgi
                 .claim("role", role )
                 .setIssuedAt(new Date()) // Veriliş Tarihi
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))

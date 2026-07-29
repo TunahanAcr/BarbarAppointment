@@ -30,11 +30,11 @@ public class BarberUserService {
         this.jwtService = jwtService;
     }
 
-        public BarberUserModel saveNewUser(String name, String email, String password, String berberId, String role) {
+        public BarberUserModel saveNewUser(String name, String email, String password, String barberId, String role) {
 
         String hashedPassword = passwordEncoder.encode(password);
 
-        BarberUserModel newUser = new BarberUserModel(null ,name, email, hashedPassword, berberId, role, java.time.Instant.now());
+        BarberUserModel newUser = new BarberUserModel(null ,name, email, hashedPassword, barberId, role, java.time.Instant.now());
 
         return barberUserRepository.save(newUser);
     }
@@ -46,7 +46,7 @@ public class BarberUserService {
             throw new RuntimeException("Bu email zaten kullanımda"); // Buralarda method bizden bir barbaruser modeli beklediği için hata çıkarsa throw fırlatıyoruz ki uygulama çökmesin
         }
 
-        // Eğer admin codeuyla kayıt oluyorsa rolü admin yap berberId si arama
+        // Eğer admin codeuyla kayıt oluyorsa rolü admin yap barberId si arama
         if (request.inviteCode().equals(adminCode)) {
 
             // Kullanıcı ile berberi eşleştirdik kullanıcıyı kayıt ediyoruzz
@@ -55,7 +55,7 @@ public class BarberUserService {
                     request.name(),
                     request.email(),
                     request.password(),
-                    null,// adminin berberId ye ihtiyacı yok
+                    null,// adminin barberId ye ihtiyacı yok
                     "ADMIN"
             );
 
@@ -111,7 +111,7 @@ public class BarberUserService {
             throw new RuntimeException("Hatalı şifre veya email");
         }
 
-        return jwtService.generateToken(user.name(), user.email(), user.berberId(), user.role());
+        return jwtService.generateToken(user.name(), user.email(), user.barberId(), user.role());
     }
 }
 
