@@ -14,8 +14,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    console.log("Request Config:", config.baseURL); // Log the request
-    console.log("Request Headers:", config.headers.Authorization); // Log the headers
+
     return config;
   },
   (error) => {
