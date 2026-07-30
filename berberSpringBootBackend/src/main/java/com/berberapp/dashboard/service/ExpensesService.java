@@ -40,7 +40,7 @@ public class ExpensesService {
         LocalDate startDate = yearMonth.atDay(1);
         LocalDate endDate = yearMonth.atEndOfMonth();
 
-        List<ExpensesModel> monthlyExpenses = expensesRepository.findByBarberIdAndDateBetween(barberId, startDate,endDate);
+        List<ExpensesModel> monthlyExpenses = expensesRepository.getExpensesForMonth(barberId, startDate,endDate);
 
 
         // --- BURASI BİZİM AJANIMIZ (LOGLAR) ---

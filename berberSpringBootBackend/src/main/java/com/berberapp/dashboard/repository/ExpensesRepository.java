@@ -3,6 +3,7 @@ package com.berberapp.dashboard.repository;
 import com.berberapp.dashboard.model.ExpensesModel;
 import org.springframework.data.mongodb.repository.Aggregation;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,20 +13,11 @@ import java.util.List;
 public interface ExpensesRepository extends MongoRepository<ExpensesModel, String> {
 
     // Belirli aralıktaki kazancı getir
-    List<ExpensesModel> findByBarberIdAndDateBetween(String barberId, LocalDate startDate, LocalDate endDate );
+    @Query("{ 'barberId': ?0, 'date': { $gte: ?1, $lte: ?2 } }")
+    List<ExpensesModel> getExpensesForMonth (String barberId, LocalDate startDate, LocalDate endDate );
 
     // Berberin tüm gider geçmişini getir
     List<ExpensesModel> findByBarberIdOrderByDateDesc(String barberId);
 
-    // Aylık ciro
-    @Aggregation(pipeline = {
-            // ?0 ?1 gibi ifadeler parametleri sırasıyla yerine koymak için
-            // gte grater than or equal lte less than or equal
-            // bütün randevuları java programının ramine alıp backendde hesaplamak yerine db hesaplattırıp sadece fiyat almak daha performanslı
-            "{'match': {'barberId': ?0, 'status': ?1, 'date': {$gte: ?2, $lte: ?3} }}",
-            // id null demek hiçbir şeye göre gruplama
-            // totalrevenue ismini biz verdik bu match olan randevuların fiyatını toplayıp dön bize diyoruz
-            "{'group':  {'_id': null, 'totalRevenue': {$sum: '$price'}}}"
-    })
-    Double calculateTotalRevenue(String barberId, String status, LocalDate startDate, LocalDate endDate);
+
 }

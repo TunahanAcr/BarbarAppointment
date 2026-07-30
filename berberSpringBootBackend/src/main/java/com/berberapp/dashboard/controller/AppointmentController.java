@@ -13,17 +13,17 @@ import java.util.List;
 @RequestMapping("/api/dashboard/appointments")
 public class AppointmentController {
 
-    public final AppointmentService service;
+    public final AppointmentService appointmentService;
 
     public AppointmentController(AppointmentService service) {
-        this.service = service;
+        this.appointmentService = service;
     }
 
     // Test amaçlı ilerde silersin
     // GET /api/dashboard/appointments
     @GetMapping
     public ResponseEntity<List<AppointmentModel>> getAllAppointments(){
-        List<AppointmentModel> appointments = service.getAllAppointments();
+        List<AppointmentModel> appointments = appointmentService.getAllAppointments();
 
         if (appointments.isEmpty()) {
             return ResponseEntity.noContent().build();
@@ -36,7 +36,7 @@ public class AppointmentController {
     // GET /api/dashboard/appointments/barber/{barberId}
     @GetMapping("/barber/{barberId}")
     public ResponseEntity<List<AppointmentModel>>  getByBarber(@PathVariable String barberId) {
-        List<AppointmentModel> appointments = service.getByBarber(barberId);
+        List<AppointmentModel> appointments = appointmentService.getByBarber(barberId);
 
         if (appointments.isEmpty()) {
             return ResponseEntity.noContent().build();
@@ -48,7 +48,7 @@ public class AppointmentController {
     // Onay bekleyen randevular
     @GetMapping("/barber/{barberId}/pending")
     public ResponseEntity<List<AppointmentModel>> getPendingAppointments(@PathVariable String barberId) {
-        List<AppointmentModel> activeAppointments = service.getPendingAppointments(barberId);
+        List<AppointmentModel> activeAppointments = appointmentService.getPendingAppointments(barberId);
 
         if (activeAppointments.isEmpty()) {
             return ResponseEntity.noContent().build();
@@ -65,7 +65,7 @@ public class AppointmentController {
     // Randevu onaylama/reddetme
     @PatchMapping("/{appointmentId}")
     public ResponseEntity<AppointmentModel> updateAppointmentStatus(@PathVariable String appointmentId, @RequestBody helperClass box) {
-        AppointmentModel updatedAppointment = service.updateAppointmentStatus(appointmentId, box.status, box.isActive);
+        AppointmentModel updatedAppointment = appointmentService.updateAppointmentStatus(appointmentId, box.status, box.isActive);
 
         return ResponseEntity.ok(updatedAppointment);
         }
@@ -77,14 +77,14 @@ public class AppointmentController {
     // O günkü kazanılan miktar ve kazanılması beklenen miktar
     @GetMapping("/barber/{barberId}/price")
     public  ResponseEntity<Integer> getPrices(@PathVariable String barberId, @RequestParam String status, @RequestParam String fullDate) {
-        int price = service.getAllPrice(barberId, status, fullDate );
+        int price = appointmentService.getAllPrice(barberId, status, fullDate );
 
         return ResponseEntity.ok(price);
     }
 
     @GetMapping("/barber/{barberId}/daily")
     public ResponseEntity<List<AppointmentModel>> getDailyAppointments(@PathVariable String barberId, @RequestParam String fullDate) {
-        List<AppointmentModel> dailyAppointments = service.getDailyAppointments(new ObjectId(barberId), fullDate);
+        List<AppointmentModel> dailyAppointments = appointmentService.getDailyAppointments(new ObjectId(barberId), fullDate);
 
         if (dailyAppointments.isEmpty()) {
             return ResponseEntity.noContent().build();
@@ -92,4 +92,12 @@ public class AppointmentController {
 
         return ResponseEntity.ok(dailyAppointments);
     }
+
+    @GetMapping("/barber/{barberId}/monthly-revenue")
+    public ResponseEntity<Double> getMonthlyRevenue(@PathVariable String barberId, @RequestParam int year, @RequestParam int month) {
+
+        Double totalRevenue = appointmentService.getMonthlyRevenue(barberId, year, month);
+        return ResponseEntity.ok(totalRevenue);
+    }
+
 }

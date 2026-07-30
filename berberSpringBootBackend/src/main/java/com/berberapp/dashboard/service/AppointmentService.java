@@ -1,16 +1,18 @@
 package com.berberapp.dashboard.service;
 
 import com.berberapp.dashboard.model.AppointmentModel;
-import com.berberapp.dashboard.repository.appointmentRepository;
+import com.berberapp.dashboard.repository.AppointmentRepository;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
+
+import java.time.*;
 import java.util.List;
 
 @Service
 public class AppointmentService { // Burda class tanımladık çünkü kendi business logic imizi yazıyoruz
-    private final appointmentRepository repository;
+    private final AppointmentRepository repository;
 
-    public AppointmentService(appointmentRepository repository) {
+    public AppointmentService(AppointmentRepository repository) {
         this.repository = repository;
     }
 
@@ -45,5 +47,17 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
     public List<AppointmentModel> getDailyAppointments(ObjectId barberId, String fullDate) {
         return repository.findByBarberIdAndFullDate(barberId, fullDate);
+    }
+
+    public Double getMonthlyRevenue (String barberId, int year, int month) {
+
+        YearMonth yearMonth = YearMonth.of(year, month);
+
+        String startFullDate = String.format("%04d-%02d-01", year, month);
+        String endFullDate = String.format("%04d-%02d-%02d", year, month, yearMonth.lengthOfMonth());
+
+        Double totalRevenue = repository.calculateTotalRevenue(barberId, "approved", startFullDate, endFullDate);
+
+        return totalRevenue != null ? totalRevenue : 0.0;
     }
 }
