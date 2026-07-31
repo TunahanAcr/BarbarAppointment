@@ -11,17 +11,26 @@ import api from "../api";
 export const useFinance = (year, month) => {
   const { user } = useContext(AuthContext);
   const barberId = user?.barberId;
-  console.log(barberId);
+
   const queryClient = useQueryClient();
 
   const fetchFinanceData = async () => {
-    const response = await api.get(
-      `/expenses/monthly/${barberId}?year=${year}&month=${month}`,
-    );
+    const requests = [
+      api.get(`/expenses/monthly/${barberId}`, {
+        params: { year: year, month: month },
+      }),
+      api.get(`/dashboard/appointments/barber/${barberId}/monthly-revenue`, {
+        params: { year: year, month: month },
+      }),
+    ];
 
-    console.log("Dönen data cevap:", response.data);
+    const [expensesResponse, revenueResponse] = await Promise.all(requests);
+
+    console.log("expensesResponse:", expensesResponse.data);
+    console.log("revenueResponse:", revenueResponse.data);
     return {
-      monthlyExpenses: response?.data || 0,
+      monthlyExpenses: expensesResponse?.data || 0,
+      monthlyRevenue: revenueResponse?.data || 0,
     };
   };
 
@@ -48,6 +57,7 @@ export const useFinance = (year, month) => {
 
   return {
     monthlyExpenses: data?.monthlyExpenses || 0,
+    monthlyRevenue: data?.monthlyRevenue || 0,
     isLoading,
     refreshing: isFetching,
     refetch,

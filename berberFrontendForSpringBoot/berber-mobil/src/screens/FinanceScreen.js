@@ -41,12 +41,16 @@ export default function FinanceScreen() {
   const [expenseAmount, setExpenseAmount] = useState("");
 
   // Hook'tan gelen veriler (montlyExpenses ismindeki harf hatasını monthlyExpenses olarak düzelttim)
-  const { monthlyExpenses, isLoading, isAddingExpense, addExpense } =
-    useFinance(selectedYear, selectedMonth);
+  const {
+    monthlyExpenses,
+    monthlyRevenue,
+    isLoading,
+    isAddingExpense,
+    addExpense,
+  } = useFinance(selectedYear, selectedMonth);
 
   // Şimdilik backend'den gelmediği için 0 veriyoruz. İleride useFinance içinden gelecek.
-  const aylikCiro = 0;
-  const netKazanc = aylikCiro - (monthlyExpenses || 0);
+  const netKazanc = monthlyRevenue - monthlyExpenses;
 
   // --- AY DEĞİŞTİRME FONKSİYONLARI ---
   const handlePreviousMonth = () => {
@@ -174,7 +178,7 @@ export default function FinanceScreen() {
             <View style={styles.financeTextGroup}>
               <Text style={styles.financeLabel}>Aylık Ciro</Text>
               <Text style={[styles.financeValue, { color: Colors.primary }]}>
-                ₺{aylikCiro.toLocaleString("tr-TR")}
+                ₺{monthlyRevenue.toLocaleString("tr-TR")}
               </Text>
             </View>
           </View>
@@ -199,10 +203,10 @@ export default function FinanceScreen() {
         </View>
 
         {/* 3. GİDER EKLEME BUTONU */}
-        {/* 3. GİDER EKLEME BUTONU */}
         <TouchableOpacity
           style={styles.addButton}
           onPress={() => setIsModalVisible(true)} // Butona basınca pencereyi aç
+          activeOpacity={0.85}
         >
           <Text style={styles.addButtonText}>
             + Yeni Gider Ekle (Kira, Fatura vs.)
@@ -228,6 +232,7 @@ export default function FinanceScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Gider Adı (Örn: Elektrik Faturası)"
+                placeholderTextColor={Colors.textFaint}
                 value={expenseTitle}
                 onChangeText={setExpenseTitle}
               />
@@ -235,6 +240,7 @@ export default function FinanceScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Tutar (Örn: 1500)"
+                placeholderTextColor={Colors.textFaint}
                 value={expenseAmount}
                 onChangeText={setExpenseAmount}
                 keyboardType="decimal-pad"
@@ -245,6 +251,7 @@ export default function FinanceScreen() {
                   style={[styles.modalBtn, styles.cancelBtn]}
                   onPress={() => setIsModalVisible(false)}
                   disabled={isAddingExpense}
+                  activeOpacity={0.8}
                 >
                   <Text style={styles.cancelBtnText}>İptal</Text>
                 </TouchableOpacity>
@@ -253,9 +260,10 @@ export default function FinanceScreen() {
                   style={[styles.modalBtn, styles.saveBtn]}
                   onPress={handleSaveExpense}
                   disabled={isAddingExpense}
+                  activeOpacity={0.85}
                 >
                   {isAddingExpense ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={Colors.background} />
                   ) : (
                     <Text style={styles.saveBtnText}>Kaydet</Text>
                   )}
@@ -404,29 +412,33 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0,0,0,0.6)",
     justifyContent: "flex-end", // Ekranın altından çıksın
   },
   modalContent: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderWidth: 1,
+    borderColor: Colors.border,
     padding: 24,
     paddingBottom: 40,
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: "bold",
+    fontWeight: "800",
     marginBottom: 20,
-    color: "#333",
+    color: Colors.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    padding: 12,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: 10,
+    padding: 13,
     marginBottom: 16,
     fontSize: 16,
+    color: Colors.text,
   },
   modalActions: {
     flexDirection: "row",
@@ -436,23 +448,25 @@ const styles = StyleSheet.create({
   modalBtn: {
     flex: 1,
     padding: 14,
-    borderRadius: 8,
+    borderRadius: 10,
     alignItems: "center",
   },
   cancelBtn: {
-    backgroundColor: "#f1f3f5",
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
     marginRight: 10,
   },
   cancelBtnText: {
-    color: "#495057",
-    fontWeight: "600",
+    color: Colors.textMuted,
+    fontWeight: "700",
   },
   saveBtn: {
-    backgroundColor: "#007bff",
+    backgroundColor: Colors.primary,
     marginLeft: 10,
   },
   saveBtnText: {
-    color: "#fff",
-    fontWeight: "600",
+    color: Colors.background,
+    fontWeight: "800",
   },
 });
