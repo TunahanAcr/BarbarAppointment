@@ -96,9 +96,6 @@ export default function FinanceScreen() {
           setExpenseTitle(""); // Formu temizle
           setExpenseAmount("");
         },
-        onError: () => {
-          Alert.alert("Hata", "Gider eklenirken bir sorun oluştu.");
-        },
       },
     );
   };

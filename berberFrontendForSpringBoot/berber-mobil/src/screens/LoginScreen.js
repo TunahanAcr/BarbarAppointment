@@ -34,7 +34,7 @@ export default function LoginScreen({ navigation }) {
         await login(response.data);
       }
     } catch (error) {
-      console.error("Giriş sırasında hata oluştu:", error);
+      console.log(JSON.stringify(error.toJSON(), null, 2));
     }
   };
 

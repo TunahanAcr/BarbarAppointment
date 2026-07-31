@@ -43,8 +43,7 @@ export const useFinance = (year, month) => {
 
   // Veri değiştirme useMutation
   const addExpense = useMutation({
-    mutationFn: (newExpense) =>
-      api.post("/expenses", { ...newExpense, barberId }),
+    mutationFn: (newExpense) => api.post("/expenses", { ...newExpense }),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["financeData", barberId, year, month],
