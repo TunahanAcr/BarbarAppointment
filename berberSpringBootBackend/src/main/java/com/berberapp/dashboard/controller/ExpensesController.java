@@ -1,7 +1,10 @@
 package com.berberapp.dashboard.controller;
 
+import com.berberapp.dashboard.dto.ExpensesValidateDto;
 import com.berberapp.dashboard.model.ExpensesModel;
 import com.berberapp.dashboard.service.ExpensesService;
+import com.berberapp.dashboard.service.JwtService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,14 +13,18 @@ import org.springframework.web.bind.annotation.*;
 public class ExpensesController {
 
     private final ExpensesService expensesService;
+    private final JwtService jwtService;
 
-    public  ExpensesController(ExpensesService expensesService) {
+    public  ExpensesController(ExpensesService expensesService, JwtService jwtService) {
         this.expensesService = expensesService;
+        this.jwtService = jwtService;
     }
 
     @PostMapping
-    public ResponseEntity<ExpensesModel> addExpense(@RequestBody ExpensesModel expense) {
-        ExpensesModel savedExpense = expensesService.addExpense(expense);
+    public ResponseEntity<ExpensesModel> addExpense(@Valid @RequestBody ExpensesValidateDto expense, @RequestAttribute("barberId") String barberId) {
+
+        ExpensesModel savedExpense = expensesService.addExpense(expense,barberId);
+
         return ResponseEntity.ok(savedExpense);
     }
 

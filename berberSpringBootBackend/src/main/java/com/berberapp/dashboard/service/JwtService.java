@@ -17,8 +17,8 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String secretKeyString;
 
-    // Geçerlilik süresi ms cinsinden
-    private static final long EXPIRATION_TIME = 86400000;
+    // Geçerlilik süresi ms cinsinden 7 günlük
+    private static final long EXPIRATION_TIME = 7 * 24 * 60 * 60 * 1000 ;
 
     //  Java da key secret key bu şekilde bytelara çevirip key objesine dönüştürmek gerek
     private Key getSignInKey() {
@@ -53,6 +53,8 @@ public class JwtService {
     public String extractRole(String token) {
         return extractAllClaims(token).get("role", String.class);
     }
+
+    public String extractBarberId(String token) { return extractAllClaims(token).get("barberId", String.class);}
 
     // Token bizim imzamızla mı imzalanmış ve süresi dolmuş mu kontrolü
     public boolean isTokenValid(String token) {

@@ -14,8 +14,16 @@ public interface AppointmentRepository extends MongoRepository<AppointmentModel,
 
     List<AppointmentModel> findByBarberId(ObjectId barberId);
     List<AppointmentModel> findByBarberIdAndStatus(ObjectId barberId, String status);
-    List<AppointmentModel> findByBarberIdAndStatusAndFullDate(ObjectId barberId, String status, String fullDate);
     List<AppointmentModel> findByBarberIdAndFullDate(ObjectId barberId, String fullDate);
+
+
+
+    @Aggregation(pipeline = {
+            "{'$match': {'barberId': ObjectId(?0), 'status': ?1, 'fullDate': ?2}}",
+            "{'$group':  {'_id': null, 'totalDailyRevenue': {$sum: '$totalPrice'}}}"
+    })
+    Integer calculateDailyRevenue(String barberId, String status, String fullDate);
+
 
     // Aylık ciro
     @Aggregation(pipeline = {

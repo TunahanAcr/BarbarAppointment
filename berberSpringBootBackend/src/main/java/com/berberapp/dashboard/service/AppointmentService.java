@@ -38,11 +38,9 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
     // Günlük geliri hesaplamak için appointmentların priceını dön
     public int getAllPrice(String barberId, String status, String fullDate) {
-        List<AppointmentModel> appointments = repository.findByBarberIdAndStatusAndFullDate(new ObjectId(barberId), status, fullDate);
+        Integer totalDailyRevenue = repository.calculateDailyRevenue(barberId, status, fullDate);
 
-        return appointments.stream()
-                .mapToInt(AppointmentModel::totalPrice) // Listeyi sadece fiyatlardan oluşan sayı listesine çevir
-                .sum(); // Hepsini Topla
+        return totalDailyRevenue != null ? totalDailyRevenue : 0;
     }
 
     public List<AppointmentModel> getDailyAppointments(ObjectId barberId, String fullDate) {

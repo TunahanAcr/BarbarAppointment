@@ -1,11 +1,13 @@
 package com.berberapp.dashboard.service;
 
+import com.berberapp.dashboard.dto.ExpensesValidateDto;
 import com.berberapp.dashboard.model.ExpensesModel;
 import com.berberapp.dashboard.repository.ExpensesRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Date;
 import java.util.List;
 
 @Service
@@ -17,18 +19,19 @@ public class ExpensesService {
         this.expensesRepository = expensesRepository;
     }
 
-    public ExpensesModel addExpense(ExpensesModel expense) {
+    public ExpensesModel addExpense(ExpensesValidateDto expenseDto, String barberId) {
 
-        if (expense.date() == null) {
-            expense = new ExpensesModel(
-                    expense.id(),
-                    expense.barberId(),
-                    expense.title(),
-                    expense.amount(),
-                    LocalDate.now(),
-                    expense.category()
+        LocalDate expenseDate = expenseDto.date() != null ? expenseDto.date() : LocalDate.now();
+
+
+            ExpensesModel expense = new ExpensesModel(
+                    null,
+                    barberId,
+                    expenseDto.title(),
+                    expenseDto.amount(),
+                    expenseDate,
+                    expenseDto.category()
             );
-        }
 
         return expensesRepository.save(expense);
     }
@@ -41,12 +44,6 @@ public class ExpensesService {
         LocalDate endDate = yearMonth.atEndOfMonth();
 
         List<ExpensesModel> monthlyExpenses = expensesRepository.getExpensesForMonth(barberId, startDate,endDate);
-
-
-        // --- BURASI BİZİM AJANIMIZ (LOGLAR) ---
-        System.out.println("🔍 [FİNANS RAPORU] Aranan Berber ID: " + barberId);
-        System.out.println("📅 Tarih Aralığı: " + startDate + " ile " + endDate);
-        System.out.println("📦 Bulunan Gider Sayısı: " + monthlyExpenses.size());
 
         return monthlyExpenses.stream()
                 .mapToDouble(ExpensesModel::amount)
