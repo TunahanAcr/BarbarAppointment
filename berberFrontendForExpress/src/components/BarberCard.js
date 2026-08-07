@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
 
 export default function BarberCard({ barber, onPress }) {
+  const distanceInKm = (barber.calculatedDistance / 1000).toFixed(1);
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
       {/* Berber Resmi*/}
@@ -21,9 +22,13 @@ export default function BarberCard({ barber, onPress }) {
           </View>
           {/* Konum Satırı */}
           <View style={styles.locationRow}>
-            <Ionicons name="location-outline" size={13} color={Colors.textMuted} />
+            <Ionicons
+              name="location-outline"
+              size={13}
+              color={Colors.textMuted}
+            />
             <Text style={styles.location} numberOfLines={1}>
-              {barber.location}
+              {distanceInKm} km
             </Text>
           </View>
         </View>

@@ -13,9 +13,11 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  FlatList,
 } from "react-native";
 import { useFinance } from "../hooks/useFinance";
 import { Colors } from "../constants/colors";
+
 // Aylar için yardımcı dizi
 const AY_ISIMLERI = [
   "Ocak",
@@ -50,7 +52,8 @@ export default function FinanceScreen() {
   } = useFinance(selectedYear, selectedMonth);
 
   // Şimdilik backend'den gelmediği için 0 veriyoruz. İleride useFinance içinden gelecek.
-  const netKazanc = monthlyRevenue - monthlyExpenses;
+  const netKazanc = monthlyRevenue - monthlyExpenses.totalAmount;
+  console.log("monthlyExpenses:", monthlyExpenses);
 
   // --- AY DEĞİŞTİRME FONKSİYONLARI ---
   const handlePreviousMonth = () => {
@@ -193,7 +196,7 @@ export default function FinanceScreen() {
             <View style={styles.financeTextGroup}>
               <Text style={styles.financeLabel}>Aylık Gider</Text>
               <Text style={[styles.financeValue, { color: Colors.error }]}>
-                ₺{(monthlyExpenses || 0).toLocaleString("tr-TR")}
+                ₺{(monthlyExpenses.totalAmount || 0).toLocaleString("tr-TR")}
               </Text>
             </View>
           </View>
@@ -209,6 +212,37 @@ export default function FinanceScreen() {
             + Yeni Gider Ekle (Kira, Fatura vs.)
           </Text>
         </TouchableOpacity>
+
+        {/* 4. SON EKLENEN GİDERLER LİSTESİ */}
+        <View style={styles.listContainer}>
+          <Text style={styles.sectionTitle}>Son Eklenen Giderler</Text>
+
+          <FlatList
+            data={monthlyExpenses.expenses} // Flatlist sadece dizi [] alır, bu yüzden dönen responsetaki objenin içindeki expenses dizisini kullanıyoruz
+            keyExtractor={(item) => item.id}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <View style={styles.expenseCard}>
+                <View style={styles.expenseIconCircle}>
+                  <Text style={styles.expenseIconText}>₺</Text>
+                </View>
+                <View style={styles.expenseInfo}>
+                  <Text style={styles.expenseTitle}>{item.title}</Text>
+                  <Text style={styles.expenseCategory}>{item.category}</Text>
+                </View>
+                <View style={styles.expenseRight}>
+                  <Text style={styles.expenseAmount}>- {item.amount} ₺</Text>
+                  {/* İsteğe bağlı: item.date objesini formatlayıp gösterebilirsin */}
+                </View>
+              </View>
+            )}
+            ListEmptyComponent={
+              <Text style={styles.emptyText}>
+                Bu ay henüz bir gider eklenmemiş.
+              </Text>
+            }
+          />
+        </View>
       </ScrollView>
       {/* --- GİDER EKLEME MODALI (AÇILIR PENCERE) --- */}
       <Modal visible={isModalVisible} animationType="slide" transparent={true}>
@@ -407,6 +441,71 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "800",
   },
+
+  // --- Gider Listesi ---
+  listContainer: {
+    marginTop: 28,
+  },
+  sectionTitle: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: "800",
+    marginBottom: 14,
+  },
+  expenseCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  expenseIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.errorMuted,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  expenseIconText: {
+    color: Colors.error,
+    fontWeight: "800",
+    fontSize: 15,
+  },
+  expenseInfo: {
+    flex: 1,
+  },
+  expenseTitle: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  expenseCategory: {
+    color: Colors.textMuted,
+    fontSize: 12,
+    marginTop: 3,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+  },
+  expenseRight: {
+    alignItems: "flex-end",
+  },
+  expenseAmount: {
+    color: Colors.error,
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  emptyText: {
+    color: Colors.textFaint,
+    fontStyle: "italic",
+    textAlign: "center",
+    paddingVertical: 20,
+  },
+
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

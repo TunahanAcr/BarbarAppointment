@@ -16,7 +16,7 @@ export const useFinance = (year, month) => {
 
   const fetchFinanceData = async () => {
     const requests = [
-      api.get(`/expenses/monthly/${barberId}`, {
+      api.get(`/expenses/monthly`, {
         params: { year: year, month: month },
       }),
       api.get(`/dashboard/appointments/barber/${barberId}/monthly-revenue`, {
