@@ -1,5 +1,7 @@
 package com.berberapp.dashboard.service;
 
+import com.berberapp.dashboard.dto.ExpenseResponseDto;
+import com.berberapp.dashboard.dto.ExpensesSummaryDto;
 import com.berberapp.dashboard.dto.ExpensesValidateDto;
 import com.berberapp.dashboard.model.ExpensesModel;
 import com.berberapp.dashboard.repository.ExpensesRepository;
@@ -36,18 +38,28 @@ public class ExpensesService {
         return expensesRepository.save(expense);
     }
 
-    public Double calculateMonthlyTotalExpenses(String barberId, int year, int month) {
+    public ExpensesSummaryDto calculateMonthlyTotalExpenses(String barberId, int year, int month) {
 
 
         YearMonth yearMonth = YearMonth.of(year, month);
         LocalDate startDate = yearMonth.atDay(1);
         LocalDate endDate = yearMonth.atEndOfMonth();
 
-        List<ExpensesModel> monthlyExpenses = expensesRepository.getExpensesForMonth(barberId, startDate,endDate);
+        List<ExpensesModel> rawExpenses = expensesRepository.getExpensesForMonth(barberId, startDate,endDate);
 
-        return monthlyExpenses.stream()
-                .mapToDouble(ExpensesModel::amount)
-                .sum();
+        List<ExpenseResponseDto> expensesList = rawExpenses.stream()
+                .map(expense -> new ExpenseResponseDto(
+                        expense.id(),
+                        expense.title(),
+                        expense.amount(),
+                        expense.date(),
+                        expense.category()
+                )).toList();
+
+        double total = expensesList.stream()
+                .mapToDouble(ExpenseResponseDto::amount).sum();
+
+        return new ExpensesSummaryDto(total, expensesList);
     }
 
 }

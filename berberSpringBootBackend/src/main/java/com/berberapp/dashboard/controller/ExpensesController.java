@@ -1,5 +1,7 @@
 package com.berberapp.dashboard.controller;
 
+import com.berberapp.dashboard.dto.ExpenseResponseDto;
+import com.berberapp.dashboard.dto.ExpensesSummaryDto;
 import com.berberapp.dashboard.dto.ExpensesValidateDto;
 import com.berberapp.dashboard.model.ExpensesModel;
 import com.berberapp.dashboard.service.ExpensesService;
@@ -7,6 +9,8 @@ import com.berberapp.dashboard.service.JwtService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -28,14 +32,16 @@ public class ExpensesController {
         return ResponseEntity.ok(savedExpense);
     }
 
-    @GetMapping("monthly/{barberId}")
-    public ResponseEntity<Double> getMonthlyExpenses(
-            @PathVariable String barberId,
+    @GetMapping("monthly")
+    public ResponseEntity<ExpensesSummaryDto> getMonthlyExpenses(
+            @RequestAttribute("barberId") String barberId, // Id gibi bilgileri tokenden al hep
             @RequestParam int year,
             @RequestParam int month
     ) {
-        Double total = expensesService.calculateMonthlyTotalExpenses(barberId, year, month);
-        return ResponseEntity.ok(total);
+        ExpensesSummaryDto expenseList = expensesService.calculateMonthlyTotalExpenses(barberId, year, month);
+
+
+        return ResponseEntity.ok(expenseList);
     }
 
 
