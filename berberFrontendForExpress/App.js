@@ -14,6 +14,7 @@ import DetailScreen from "./src/screens/DetailScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import SuccessScreen from "./src/screens/SuccessScreen";
+import BarberProfileScreen from "./src/screens/BarberProfileScreen";
 
 // Navigasyon Yığını Oluşturma
 const Stack = createNativeStackNavigator();
@@ -83,6 +84,8 @@ export default function App() {
           <Stack.Screen name="Main" component={MainTabs} />
 
           {/* Diğer Sayfalar */}
+          <Stack.Screen name="BarberProfile" component={BarberProfileScreen} />
+
           <Stack.Screen name="Detail" component={DetailScreen} />
 
           <Stack.Screen name="Service" component={ServiceScreen} />

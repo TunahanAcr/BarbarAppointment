@@ -21,7 +21,10 @@ const seedData = async () => {
     // --- BERBER 1: MAKAS SANAT (Aydın - Popüler) ---
     const makasSanat = await Barber.create({
       name: "Makas Sanat",
-      location: "Aydın, Efeler",
+      location: {
+        type: "Point",
+        coordinates: [29.064, 40.1825], // Boylam, Enlem
+      },
       rating: 4.8,
       image:
         "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?q=80&w=1000&auto=format&fit=crop",
@@ -60,7 +63,10 @@ const seedData = async () => {
     // --- BERBER 2: HIZIR BERBER (Aydın - Esnaf İşi) ---
     const hizirBerber = await Barber.create({
       name: "Hızır Berber Salonu",
-      location: "Aydın, Mimar Sinan",
+      location: {
+        type: "Point",
+        coordinates: [28.955, 40.2185],
+      },
       rating: 4.2,
       image:
         "https://images.unsplash.com/photo-1503951914875-befbb71334d7?q=80&w=1000&auto=format&fit=crop",
@@ -93,7 +99,10 @@ const seedData = async () => {
     // --- BERBER 3: SALON ELITE (İzmir - Lüks) ---
     const salonElite = await Barber.create({
       name: "Salon Elite VIP",
-      location: "İzmir, Alsancak",
+      location: {
+        type: "Point",
+        coordinates: [29.085, 40.1765],
+      },
       rating: 4.9,
       image:
         "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?q=80&w=1000&auto=format&fit=crop",
@@ -126,7 +135,10 @@ const seedData = async () => {
     // --- BERBER 4: KARDEŞLER KUAFÖR (Aydın - Mahalle) ---
     const kardesler = await Barber.create({
       name: "Kardeşler Erkek Kuaförü",
-      location: "Aydın, Girne Mah.",
+      location: {
+        type: "Point",
+        coordinates: [28.918, 40.214],
+      },
       rating: 4.0,
       image:
         "https://images.unsplash.com/photo-1599351431202-6e0c051dd415?q=80&w=1000&auto=format&fit=crop",
@@ -153,7 +165,10 @@ const seedData = async () => {
     // --- BERBER 5: BARBER CLUB (İstanbul - Modern) ---
     const barberClub = await Barber.create({
       name: "The Barber Club",
-      location: "İstanbul, Kadıköy",
+      location: {
+        type: "Point",
+        coordinates: [29.055, 40.252],
+      },
       rating: 4.7,
       image:
         "https://images.unsplash.com/photo-1605497788044-5a32c7078486?q=80&w=1000&auto=format&fit=crop",
@@ -186,7 +201,10 @@ const seedData = async () => {
     // --- BERBER 6: EFSANE SAÇ TASARIM (Ankara) ---
     const efsane = await Barber.create({
       name: "Efsane Saç Tasarım",
-      location: "Ankara, Çankaya",
+      location: {
+        type: "Point",
+        coordinates: [28.846, 40.228],
+      },
       rating: 4.5,
       image:
         "https://images.unsplash.com/photo-1593702295094-aea8c5c13d7b?q=80&w=1000&auto=format&fit=crop",

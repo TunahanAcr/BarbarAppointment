@@ -16,49 +16,6 @@ import { Ionicons } from "@expo/vector-icons"; // İkonlar için
 import { Colors } from "./src/constants/colors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Alert } from "react-native";
-import * as Notifications from "expo-notifications";
-import * as Device from "expo-device";
-
-// Bildirimleri yapılandırma
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
-
-async function registerWithPushNotification() {
-  let token;
-
-  // Emülatörlerde bildirimler çalışmaz, bu yüzden gerçek cihaz kontrolü yapıyoruz
-  if (Device.isDevice) {
-    // Mevcut izin durumunu kontrol ediyoruz
-    const { status: existingStatus } =
-      await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    // Eğer izin verilmemişse, kullanıcıdan izin istiyoruz
-    if (existingStatus !== "granted") {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-
-    // Eğer izin verilmemişse, kullanıcıya uyarı gösteriyoruz
-    if (finalStatus !== "granted") {
-      Alert.alert("Bildirim izni reddedildi!");
-      return;
-    }
-
-    // Expo Push Token'ı alıyoruz
-    token = (await Notifications.getExpoPushTokenAsync()).data;
-    console.log("Expo Push Token:", token);
-  } else {
-    Alert.alert("Lütfen gerçek bir cihazda test edin!");
-  }
-
-  return token;
-}
 
 // 1. ADIM: QueryClient oluşturuyoruz
 const queryClient = new QueryClient();
@@ -165,40 +122,6 @@ function RootNavigation() {
 
 // 2. ADIM: Ana App fonksiyonunda sadece sarmalama yapıyoruz
 export default function App() {
-  const [expoPushToken, setExpoPushToken] = useState("");
-  const notificationListener = useRef();
-  const responseListener = useRef();
-
-  useEffect(() => {
-    // Uygulama çalıştığında tokeni al
-    registerWithPushNotification().then((token) => {
-      setExpoPushToken(token);
-      console.log("Expo Push Token:", token);
-      // Burada token'ı backend'e gönderebilirsiniz
-    });
-
-    // Uygulama açıkken bildirim gelirse dinle
-    notificationListener.current =
-      Notifications.addNotificationReceivedListener((notification) => {
-        console.log("Bildirim geldi", notification);
-      });
-
-    // Kullanıcı gelen bildirime tıklarsa dinle
-    responseListener.current =
-      Notifications.addNotificationResponseReceivedListener((response) => {
-        console.log("Bildirime Tıklandı", response);
-      });
-
-    // Componenet kapandığında dinleyicileri temizle
-    return () => {
-      if (notificationListener.current) {
-        Notification.remove;
-      }
-      if (responseListener.current) {
-        Notification.remove;
-      }
-    };
-  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

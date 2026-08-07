@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   FlatList,
   TextInput,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +19,7 @@ import api from "../../api";
 import axios from "axios";
 import { Colors } from "../constants/colors";
 import BarberCard from "../components/BarberCard";
+import * as Location from "expo-location";
 
 const SearchBar = ({ searchText, onSearch }) => (
   <View style={styles.searchContainer}>
@@ -115,15 +117,48 @@ export default function HomeScreen({ navigation, route }) {
     //İptal kontrolcüsü
     const controller = new AbortController();
 
-    const fetchBarbers = async () => {
+    const fetchNearbyBarbers = async () => {
       try {
+        setLoading(true);
+
+        // Konum izni isteme
+        let { status } = await Location.requestForegroundPermissionsAsync();
+
+        if (status !== "granted") {
+          Alert.alert(
+            "Konum İzni Gerekli",
+            "Yakındaki berberleri görmek için konum izni vermelisiniz.",
+          );
+          setLoading(false);
+          return;
+        }
+
+        // Konumu al
+        let location = await Location.getCurrentPositionAsync({});
+        const { latitude, longitude } = location.coords;
+        console.log("Kullanıcı Konumu:", latitude, longitude);
         //İstek atılırken iptal sinyali de gönderilir
         //Böylece "iptal et" dediğimizde bu istek durur
-        const response = await api.get("/barbers", {
-          signal: controller.signal,
-        });
-        setBarbers(response.data);
-        setAllBarbers(response.data);
+        const response = await api.get(
+          "/barbers/nearby",
+          {
+            params: {
+              latitude: latitude,
+              longitude: longitude,
+              radius: 10, // 10 km
+            },
+          },
+          {
+            signal: controller.signal,
+          },
+        );
+
+        // Node.js'te JSON dönerken { success: true, data: [...] } formatı yapmıştık.
+        // Bu yüzden response.data.data ile asıl veriye ulaşırız.
+
+        const barbersData = response.data.data;
+        setBarbers(barbersData);
+        setAllBarbers(barbersData);
         console.log(response.data);
       } catch (err) {
         if (axios.isCancel(err)) {
@@ -135,7 +170,7 @@ export default function HomeScreen({ navigation, route }) {
         setLoading(false);
       }
     };
-    fetchBarbers();
+    fetchNearbyBarbers();
 
     //Sayfa kapanırken iptal et
     return () => {
@@ -159,7 +194,7 @@ export default function HomeScreen({ navigation, route }) {
       if (barberName.includes(query)) return true;
 
       const serviceMatch = barber.services?.some((service) =>
-        service.name.toLowerCase().includes(query)
+        service.name.toLowerCase().includes(query),
       );
 
       if (serviceMatch) return true;
@@ -176,7 +211,7 @@ export default function HomeScreen({ navigation, route }) {
         barber={item}
         onPress={() => {
           setStoreBarber(item);
-          navigation.navigate("Detail", { barber: item });
+          navigation.navigate("BarberProfile", { barber: item });
         }}
       />
     );
