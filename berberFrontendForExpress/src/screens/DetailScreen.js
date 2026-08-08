@@ -31,6 +31,11 @@ export default function DetailScreen({ navigation }) {
     const upcomingDays = getNextDays(14);
     setDays(upcomingDays);
 
+    //Varsayılan olarak ilk günü seçili yapar
+    if (upcomingDays.length > 0) {
+      setSelectedDate(upcomingDays[0].id);
+    }
+
     // Berberin çalışma saatlerini alır
     const openTimeString = barber.workingHours?.open || "05:00";
     const closeTimeString = barber.workingHours?.close || "15:00";
@@ -70,12 +75,6 @@ export default function DetailScreen({ navigation }) {
       console.error("Müsaitlik Hatası", err);
     }
   };
-
-  // 1. TEST: Ekran baştan çiziliyor mu ve times dizisi dolu mu?
-  console.log("--- EKRAN YENİLENDİ ---");
-  console.log("1. State'teki selectedDate:", selectedDate);
-  console.log("2. Bugünün ID'si:", days.length > 0 ? days[0].id : "Days boş!");
-  console.log("3. times dizisinde kaç saat var?:", times.length);
 
   // 2. FİLTRELEME İŞLEMİ
   const availableTimes = times.filter((timeSlot) => {
@@ -145,35 +144,46 @@ export default function DetailScreen({ navigation }) {
         {/* Saat Seçimi */}
         <Text style={styles.sectionTitle}>Saat Seçin</Text>
         <View style={styles.timeContainer}>
-          {availableTimes.map((time, index) => {
-            //1. Bu saat dolu mu?
-            const isBooked = bookedTimes.includes(time);
-            return (
-              <TouchableOpacity
-                key={index}
-                disabled={isBooked}
-                onPress={() => setSelectedTime(time)}
-                activeOpacity={0.8}
-                style={[
-                  styles.timeCard,
-                  selectedTime === time && styles.selectedCard,
-                  //Eğer doluysa gri ve sönük
-                  isBooked && styles.bookedCard,
-                ]}
-              >
-                <Text
+          {availableTimes.length === 0 ? (
+            <View style={styles.emptyTimesContainer}>
+              <View style={styles.emptyTimesIconCircle}>
+                <Text style={styles.emptyTimesIcon}>🕐</Text>
+              </View>
+              <Text style={styles.emptyTimesText}>
+                Üzgünüz, seçtiğiniz gün için müsait saat bulunmamaktadır.
+              </Text>
+            </View>
+          ) : (
+            availableTimes.map((time, index) => {
+              //1. Bu saat dolu mu?
+              const isBooked = bookedTimes.includes(time);
+              return (
+                <TouchableOpacity
+                  key={index}
+                  disabled={isBooked}
+                  onPress={() => setSelectedTime(time)}
+                  activeOpacity={0.8}
                   style={[
-                    styles.timeText,
-                    selectedTime === time && styles.selectedText,
-                    //Doluysa üstünü çiz
-                    isBooked && styles.bookedText,
+                    styles.timeCard,
+                    selectedTime === time && styles.selectedCard,
+                    //Eğer doluysa gri ve sönük
+                    isBooked && styles.bookedCard,
                   ]}
                 >
-                  {time}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.timeText,
+                      selectedTime === time && styles.selectedText,
+                      //Doluysa üstünü çiz
+                      isBooked && styles.bookedText,
+                    ]}
+                  >
+                    {time}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })
+          )}
         </View>
       </ScrollView>
 
@@ -305,6 +315,33 @@ const styles = StyleSheet.create({
   bookedText: {
     textDecorationLine: "line-through",
     color: Colors.textFaint,
+  },
+  // Boş Saat Durumu
+  emptyTimesContainer: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: 30,
+  },
+  emptyTimesIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  emptyTimesIcon: {
+    fontSize: 22,
+  },
+  emptyTimesText: {
+    color: Colors.textMuted,
+    fontSize: 15,
+    textAlign: "center",
+    paddingHorizontal: 30,
+    lineHeight: 21,
   },
   // Alt Buton Stilleri
   footer: {

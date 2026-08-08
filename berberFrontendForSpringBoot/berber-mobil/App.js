@@ -49,7 +49,7 @@ function MainTabNavigator() {
         tabBarStyle: {
           backgroundColor: Colors.surface,
           borderTopColor: Colors.border,
-          height: 50 + insets.bottom, // Güvenli alan boşluğu ekle sanal tuşlar için
+          height: 55 + insets.bottom, // Güvenli alan boşluğu ekle sanal tuşlar için
           paddingBottom: 8 + insets.bottom, // Güvenli alan boşluğu ekle sanal tuşlar için
           paddingTop: 8,
         },

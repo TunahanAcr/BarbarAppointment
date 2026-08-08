@@ -6,7 +6,7 @@ const Service = require("../models/Service");
 //Randevu Oluşturma
 exports.createAppointment = async (req, res) => {
   try {
-    const { barberId, time } = req.body; //Frontend den gelen berberId ve saat yi alıyoruz
+    const { barberId, time, fullDate } = req.body; //Frontend den gelen berberId ve saat ve tarihi alıyoruz
 
     const {
       workingHours: { open, close },
@@ -37,6 +37,40 @@ exports.createAppointment = async (req, res) => {
       });
     }
 
+    const isTimePast = (selectedTime, selectedDate) => {
+      // Şu anki tarih ve saat ile seçilen tarih ve saati karşılaştırmak için Date nesnelerini kullanıyoruz
+      const now = new Date();
+      const appointmentDate = new Date(selectedDate);
+
+      // Sadece günleri karşılaştırmak için saat, dakika, saniye ve milisaniyeyi sıfırlıyoruz
+      now.setHours(0, 0, 0, 0);
+      appointmentDate.setHours(0, 0, 0, 0);
+
+      if (appointmentDate > now) {
+        return false; // Seçilen tarih geçmişteyse false döneriz
+      }
+
+      // Eğer seçilen tarih bugünün tarihi ise, saati kontrol ediyoruz
+      const [selectedHour, selectedMinute] = selectedTime
+        .split(":")
+        .map(Number);
+      const realNow = new Date();
+      const currentHour = realNow.getHours();
+      const currentMinute = realNow.getMinutes();
+
+      return (
+        selectedHour < currentHour ||
+        (selectedHour === currentHour && selectedMinute < currentMinute)
+      );
+    };
+
+    if (isTimePast(time, fullDate)) {
+      return res.status(400).json({
+        message:
+          "Üzgünüz, seçtiğiniz saat geçmiş bir zamana ait. Lütfen geçerli bir saat seçin.",
+      });
+    }
+
     //Frontend den sadece randevu detayları
     const { error } = appointmentSchema.validate(req.body, {
       abortEarly: false, //Tüm hataları döndür
@@ -49,7 +83,7 @@ exports.createAppointment = async (req, res) => {
         .json({ message: "Veri Hatası", errors: errorMessages });
     }
 
-    const { barberName, date, services, fullDate } = req.body;
+    const { barberName, date, services } = req.body;
 
     //Aynı berber, aynı gün, aynı saatte randevu var mı kontrol et
     const existingAppointment = await Appointment.findOne({
@@ -75,7 +109,7 @@ exports.createAppointment = async (req, res) => {
       0,
     );
 
-    const yeniRandevu = new Appointment({
+    const newAppointment = new Appointment({
       barberId,
       userId: req.user.id, //Token
       userName: req.user.name,
@@ -88,11 +122,11 @@ exports.createAppointment = async (req, res) => {
     }); // requestin body sinde appointmentData var onu Appointment schemamıza koyuyoruz
 
     //DB ye kaydet
-    await yeniRandevu.save();
+    await newAppointment.save();
 
     res
       .status(201)
-      .json({ message: "Randevu Başarıyla Oluşturuldu", data: yeniRandevu });
+      .json({ message: "Randevu Başarıyla Oluşturuldu", data: newAppointment });
   } catch (err) {
     if (err.code === 11000) {
       return res.status(400).json({
