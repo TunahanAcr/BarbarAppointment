@@ -119,6 +119,11 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
     queryClient.invalidateQueries({
       queryKey: ["dashboardData", barberId, selectedDate],
     });
+
+    // Randevu iptal veya onaylandıktan sonra finans verilerini de güncellemek için
+    queryClient.invalidateQueries({
+      queryKey: ["financeData", barberId],
+    });
   };
 
   // Dışarıya neleri kullandıracağız?

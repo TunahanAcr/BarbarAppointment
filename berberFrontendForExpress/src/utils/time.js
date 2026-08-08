@@ -1,4 +1,4 @@
-const generateTimeSlots = (startHour = 9, endHour = 20, interval = 60) => {
+const generateTimeSlots = (startHour, endHour, interval) => {
   const slots = [];
   const start = new Date();
 

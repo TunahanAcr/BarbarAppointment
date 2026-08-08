@@ -145,7 +145,7 @@ export default function HomeScreen({ navigation, route }) {
             params: {
               latitude: latitude,
               longitude: longitude,
-              radius: 10, // 10 km
+              radius: 30, // 10 km
             },
           },
           {

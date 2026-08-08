@@ -30,6 +30,10 @@ export default function BarberCard({ barber, onPress }) {
             <Text style={styles.location} numberOfLines={1}>
               {distanceInKm} km
             </Text>
+            <Text style={styles.dotSeparator}> • </Text>
+            <Text style={styles.districtText} numberOfLines={1}>
+              {barber.address?.district}
+            </Text>
           </View>
         </View>
       </View>
@@ -103,6 +107,15 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 12,
     marginLeft: 3,
+    flexShrink: 1,
+  },
+  dotSeparator: {
+    color: Colors.textFaint,
+    fontSize: 12,
+  },
+  districtText: {
+    color: Colors.textMuted,
+    fontSize: 12,
     flexShrink: 1,
   },
 });

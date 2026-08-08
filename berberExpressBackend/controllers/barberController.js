@@ -67,6 +67,7 @@ exports.getNearbyBarbers = async (req, res) => {
       data: nearbyBarbers,
     });
   } catch (err) {
+    console.log("Hata:", err);
     res.status(500).json({ message: "Sunucu Hatası" });
   }
 };

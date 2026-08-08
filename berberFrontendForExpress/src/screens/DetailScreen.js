@@ -31,10 +31,19 @@ export default function DetailScreen({ navigation }) {
     const upcomingDays = getNextDays(14);
     setDays(upcomingDays);
 
+    // Berberin çalışma saatlerini alır
+    const openTimeString = barber.workingHours?.open || "05:00";
+    const closeTimeString = barber.workingHours?.close || "15:00";
+
+    const [openHour, openMinute] = openTimeString.split(":").map(Number);
+    const [closeHour, closeMinute] = closeTimeString.split(":").map(Number);
+
+    const endHour = closeMinute > 0 ? closeHour + 1 : closeHour;
+
     //Saatleri alır
-    const generatedTimes = getTimes(8, 20, 30); //9-20 arası 30 dakikalık
+    const generatedTimes = getTimes(openHour, endHour, 30); //startHour-endHour arası 30 dakikalık
     setTimes(generatedTimes);
-  }, []); //Sadece bir kez çalışır
+  }, [barber]); //Sadece bir kez çalışır sotredan veri gelince çalıştırsın dependecy arraye ekledik
 
   useEffect(() => {
     if (selectedDate !== null) {
@@ -61,6 +70,33 @@ export default function DetailScreen({ navigation }) {
       console.error("Müsaitlik Hatası", err);
     }
   };
+
+  // 1. TEST: Ekran baştan çiziliyor mu ve times dizisi dolu mu?
+  console.log("--- EKRAN YENİLENDİ ---");
+  console.log("1. State'teki selectedDate:", selectedDate);
+  console.log("2. Bugünün ID'si:", days.length > 0 ? days[0].id : "Days boş!");
+  console.log("3. times dizisinde kaç saat var?:", times.length);
+
+  // 2. FİLTRELEME İŞLEMİ
+  const availableTimes = times.filter((timeSlot) => {
+    // Seçili tarih ile bugünün tarihi aynı mı? (Tipleri eşitleyerek)
+    const isToday =
+      days.length > 0 && String(selectedDate) === String(days[0].id);
+
+    // Eğer bugün seçiliyse
+    if (isToday) {
+      const now = new Date();
+      const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
+
+      const [slotHour, slotMinute] = timeSlot.split(":").map(Number);
+      const slotTotalMinutes = slotHour * 60 + slotMinute;
+
+      return slotTotalMinutes > currentTotalMinutes;
+    }
+
+    // Eğer yarın veya başka bir gün seçiliyse Hepsini Göster
+    return true;
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -109,7 +145,7 @@ export default function DetailScreen({ navigation }) {
         {/* Saat Seçimi */}
         <Text style={styles.sectionTitle}>Saat Seçin</Text>
         <View style={styles.timeContainer}>
-          {times.map((time, index) => {
+          {availableTimes.map((time, index) => {
             //1. Bu saat dolu mu?
             const isBooked = bookedTimes.includes(time);
             return (

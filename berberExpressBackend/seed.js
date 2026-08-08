@@ -25,6 +25,15 @@ const seedData = async () => {
         type: "Point",
         coordinates: [29.064, 40.1825], // Boylam, Enlem
       },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
+      },
       rating: 4.8,
       image:
         "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?q=80&w=1000&auto=format&fit=crop",
@@ -67,6 +76,15 @@ const seedData = async () => {
         type: "Point",
         coordinates: [28.955, 40.2185],
       },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
+      },
       rating: 4.2,
       image:
         "https://images.unsplash.com/photo-1503951914875-befbb71334d7?q=80&w=1000&auto=format&fit=crop",
@@ -102,6 +120,15 @@ const seedData = async () => {
       location: {
         type: "Point",
         coordinates: [29.085, 40.1765],
+      },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
       },
       rating: 4.9,
       image:
@@ -139,6 +166,15 @@ const seedData = async () => {
         type: "Point",
         coordinates: [28.918, 40.214],
       },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
+      },
       rating: 4.0,
       image:
         "https://images.unsplash.com/photo-1599351431202-6e0c051dd415?q=80&w=1000&auto=format&fit=crop",
@@ -168,6 +204,15 @@ const seedData = async () => {
       location: {
         type: "Point",
         coordinates: [29.055, 40.252],
+      },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
       },
       rating: 4.7,
       image:
@@ -204,6 +249,15 @@ const seedData = async () => {
       location: {
         type: "Point",
         coordinates: [28.846, 40.228],
+      },
+      address: {
+        city: "Bursa",
+        district: "Osmangazi",
+        fullAddress: "Atatürk Caddesi No:123, Osmangazi, Bursa",
+      },
+      workingHours: {
+        open: "09:00",
+        close: "19:00",
       },
       rating: 4.5,
       image:

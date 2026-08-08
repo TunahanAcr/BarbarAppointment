@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons"; // İkonlar için
 import { Colors } from "./src/constants/colors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // 1. ADIM: QueryClient oluşturuyoruz
 const queryClient = new QueryClient();
@@ -24,6 +25,8 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function MainTabNavigator() {
+  const insets = useSafeAreaInsets();
+  console.log("Safe Area Insets:", insets); // Güvenli alan boşluklarını kontrol et
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -46,8 +49,8 @@ function MainTabNavigator() {
         tabBarStyle: {
           backgroundColor: Colors.surface,
           borderTopColor: Colors.border,
-          height: 60,
-          paddingBottom: 8,
+          height: 50 + insets.bottom, // Güvenli alan boşluğu ekle sanal tuşlar için
+          paddingBottom: 8 + insets.bottom, // Güvenli alan boşluğu ekle sanal tuşlar için
           paddingTop: 8,
         },
 

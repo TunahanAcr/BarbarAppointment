@@ -1,10 +1,42 @@
 const Appointment = require("../models/Appointment");
+const Barber = require("../models/Barber");
 const { appointmentSchema } = require("../validation");
 const Service = require("../models/Service");
 
 //Randevu Oluşturma
 exports.createAppointment = async (req, res) => {
   try {
+    const { barberId, time } = req.body; //Frontend den gelen berberId ve saat yi alıyoruz
+
+    const {
+      workingHours: { open, close },
+    } = await Barber.findById(barberId).select("workingHours -_id"); //Berberin çalışma saatlerini alıyoruz
+
+    console.log("Berber Çalışma Saatleri:", open, close);
+
+    const isShopOpen = (openTime, closeTime, selectedTime) => {
+      const [openHour, openMinute] = openTime.split(":").map(Number);
+      const [closeHour, closeMinute] = closeTime.split(":").map(Number);
+      const [selectedHour, selectedMinute] = selectedTime
+        .split(":")
+        .map(Number);
+
+      const openTimeInMinutes = openHour * 60 + openMinute;
+      const closeTimeInMinutes = closeHour * 60 + closeMinute;
+      const selectedTimeInMinutes = selectedHour * 60 + selectedMinute;
+
+      return (
+        selectedTimeInMinutes >= openTimeInMinutes &&
+        selectedTimeInMinutes <= closeTimeInMinutes - 30
+      );
+    };
+
+    if (!isShopOpen(open, close, time)) {
+      return res.status(400).json({
+        message: `Üzgünüz, seçtiğiniz saat berberin çalışma saatleri dışında. Çalışma saatleri: ${open} - ${close}`,
+      });
+    }
+
     //Frontend den sadece randevu detayları
     const { error } = appointmentSchema.validate(req.body, {
       abortEarly: false, //Tüm hataları döndür
@@ -17,7 +49,7 @@ exports.createAppointment = async (req, res) => {
         .json({ message: "Veri Hatası", errors: errorMessages });
     }
 
-    const { barberId, barberName, date, time, services, fullDate } = req.body;
+    const { barberName, date, services, fullDate } = req.body;
 
     //Aynı berber, aynı gün, aynı saatte randevu var mı kontrol et
     const existingAppointment = await Appointment.findOne({
@@ -63,12 +95,9 @@ exports.createAppointment = async (req, res) => {
       .json({ message: "Randevu Başarıyla Oluşturuldu", data: yeniRandevu });
   } catch (err) {
     if (err.code === 11000) {
-      return res
-        .status(400)
-        .json({
-          message:
-            "Üzgünüz, seçtiğiniz saat dolu. Lütfen başka bir saat seçin.",
-        });
+      return res.status(400).json({
+        message: "Üzgünüz, seçtiğiniz saat dolu. Lütfen başka bir saat seçin.",
+      });
     }
     console.error("Kayıt Hatası", err);
     res.status(500).json({ message: "Bir hata oluştu" });
