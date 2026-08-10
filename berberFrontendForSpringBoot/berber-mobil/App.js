@@ -11,6 +11,7 @@ import ProfileScreen from "./src/screens/ProfileScreen";
 import AppointmentsScreen from "./src/screens/AppointmentsScreen";
 import FinanceScreen from "./src/screens/FinanceScreen";
 import AdminPanelScreen from "./src/screens/AdminPanelScreen";
+import CheckoutScreen from "./src/screens/CheckoutScreen";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { Ionicons } from "@expo/vector-icons"; // İkonlar için
 import { Colors } from "./src/constants/colors";
@@ -110,7 +111,10 @@ function RootNavigation() {
           user.role === "ADMIN" ? (
             <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
           ) : (
-            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+            <>
+              <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+              <Stack.Screen name="Checkout" component={CheckoutScreen} />
+            </>
           )
         ) : (
           <>

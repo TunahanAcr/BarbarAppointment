@@ -6,28 +6,54 @@ const AppointmentSchema = new mongoose.Schema({
     ref: "Barber",
     required: true,
   },
+
   barberName: String, //Hangi Berber
   date: String, //Hangi Gün
   time: String, //Saat Kaçta
   fullDate: String, //Tam Tarih Bilgisi
   services: Array, // Hangi Hizmetler
   totalPrice: Number, //Kaç Para
+
   userName: {
     //Randevuyu kim aldı
     type: String,
     default: "Ahmet Yılmaz",
   },
+
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
     required: true,
   },
+
   createdAt: {
     //Ne zaman aldı
     type: Date,
     default: Date.now,
   },
-  status: { type: String, default: "pending" },
+
+  status: {
+    type: String,
+    enum: ["pending", "approved", "completed", "no-show", "cancelled"],
+    default: "pending",
+  },
+
+  // Adisyon Kasa detayları
+  checkoutDetails: {
+    originalTotal: { type: "Number" }, // İlk fiyat
+
+    extras: [{ name: { type: "String" }, price: { type: "Number" } }],
+
+    finalTotal: { type: "Number" }, // Ekstraların eklendiği fiyat
+
+    paymentMethod: {
+      type: "String",
+      enum: ["CASH", "CREDIT_CARD", "ONLINE", null],
+    },
+
+    completedAt: { type: "Date" }, // Her şey bitti ödeme alındı zamanı
+  },
+
   isActive: { type: Boolean, default: true }, //Randevu aktif mi? (iptal edilirse false olur)
 });
 

@@ -9,9 +9,10 @@ const CustomError = require("../utils/CustomError");
 exports.createAppointment = asyncHandler(async (req, res) => {
   const { barberId, time, fullDate } = req.body; //Frontend den gelen berberId ve saat ve tarihi alıyoruz
 
+  // Lean sadece ham JSON verisi döndürür, gereksiz yükleri atar.
   const {
     workingHours: { open, close },
-  } = await Barber.findById(barberId).select("workingHours -_id"); //Berberin çalışma saatlerini alıyoruz
+  } = await Barber.findById(barberId).select("workingHours -_id").lean(); //Berberin çalışma saatlerini alıyoruz
 
   console.log("Berber Çalışma Saatleri:", open, close);
 
@@ -31,9 +32,9 @@ exports.createAppointment = asyncHandler(async (req, res) => {
   };
 
   if (!isShopOpen(open, close, time)) {
-    return res.status(400).json({
-      message: `Üzgünüz, seçtiğiniz saat berberin çalışma saatleri dışında. Çalışma saatleri: ${open} - ${close}`,
-    });
+    throw new CustomError(
+      `Üzgünüz, seçtiğiniz saat berberin çalışma saatleri dışında. Çalışma saatleri: ${open} - ${close}`,
+    );
   }
 
   const isTimePast = (selectedTime, selectedDate) => {
@@ -62,10 +63,9 @@ exports.createAppointment = asyncHandler(async (req, res) => {
   };
 
   if (isTimePast(time, fullDate)) {
-    return res.status(400).json({
-      message:
-        "Üzgünüz, seçtiğiniz saat geçmiş bir zamana ait. Lütfen geçerli bir saat seçin.",
-    });
+    throw new CustomError(
+      "Üzgünüz, seçtiğiniz saat geçmiş bir zamana ait. Lütfen geçerli bir saat seçin.",
+    );
   }
 
   //Frontend den sadece randevu detayları
@@ -75,9 +75,7 @@ exports.createAppointment = asyncHandler(async (req, res) => {
 
   if (error) {
     const errorMessages = error.details.map((detail) => detail.message);
-    return res
-      .status(400)
-      .json({ message: "Veri Hatası", errors: errorMessages });
+    throw new AppError(`Veri Hatası: ${errorMessages.join(", ")}`, 400);
   }
 
   const { barberName, date, services } = req.body;
@@ -88,12 +86,12 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     date: date,
     time: time,
     status: { $ne: "cancelled" }, //İptal edilmiş randevuları dikkate alma
-  });
+  }).lean();
 
   if (existingAppointment) {
-    return res.status(400).json({
-      message: "Üzgünüz, seçtiğiniz saat dolu. Lütfen başka bir saat seçin.",
-    });
+    throw new CustomError(
+      "Üzgünüz, seçtiğiniz saat dolu. Lütfen başka bir saat seçin.",
+    );
   }
 
   //Toplam fiyatı db den hesapla
@@ -114,8 +112,15 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     date,
     time,
     services,
-    totalPrice,
+    totalPrice, // İlk baştaki randevu tutarı ekstralar falan yok
     fullDate,
+    status: "pending",
+    checkoutDetails: {
+      originalTotal: totalPrice,
+      finalTotal: totalPrice, // Başlangıçta ekstra durumu olmayacağı için
+      extras: [],
+      paymentMethod: null,
+    },
   }); // requestin body sinde appointmentData var onu Appointment schemamıza koyuyoruz
 
   //DB ye kaydet

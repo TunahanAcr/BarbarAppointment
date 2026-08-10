@@ -17,9 +17,21 @@ import { Colors } from "../constants/colors";
 import api from "../../api";
 
 const STATUS_META = {
-  approved: { label: "Onaylandı", color: Colors.primary, bg: Colors.primaryMuted },
-  cancelled: { label: "İptal Edildi", color: Colors.error, bg: Colors.errorMuted },
-  pending: { label: "Onay Bekleniyor", color: Colors.accent, bg: Colors.accentMuted },
+  approved: {
+    label: "Onaylandı",
+    color: Colors.primary,
+    bg: Colors.primaryMuted,
+  },
+  cancelled: {
+    label: "İptal Edildi",
+    color: Colors.error,
+    bg: Colors.errorMuted,
+  },
+  pending: {
+    label: "Onay Bekleniyor",
+    color: Colors.accent,
+    bg: Colors.accentMuted,
+  },
 };
 
 export default function AppointmentScreen({ navigation }) {
@@ -133,6 +145,10 @@ export default function AppointmentScreen({ navigation }) {
   // --- KART TASARIMI (Kod tekrarını önlemek için) ---
   const renderAppointmentItem = (item) => {
     const meta = STATUS_META[item.status];
+    const displayPrice =
+      item.status === "completed"
+        ? item.checkoutDetails.finalTotal
+        : item.totalPrice;
     return (
       <View
         key={item._id}
@@ -160,7 +176,7 @@ export default function AppointmentScreen({ navigation }) {
 
         {/* Alt Kısım: Fiyat ve Durum */}
         <View style={[styles.row, styles.footerRow]}>
-          <Text style={styles.appPrice}>{item.totalPrice} TL</Text>
+          <Text style={styles.appPrice}>{displayPrice} TL</Text>
 
           {renderStatus(item)}
         </View>

@@ -1,3 +1,4 @@
+// Kimlik Doğrulama middlewarei
 // FONKSİYON: auth (req, res, next)
 // 1. Header'dan "Authorization" kısmını al.
 // 2. İçindeki "Bearer " yazısını temizle, saf token kalsın.

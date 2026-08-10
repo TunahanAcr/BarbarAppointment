@@ -41,7 +41,7 @@ const getInitials = (name = "") =>
     .map((part) => part[0]?.toUpperCase())
     .join("");
 
-export default function AppointmentsScreen() {
+export default function AppointmentsScreen({ navigation }) {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
@@ -158,8 +158,16 @@ export default function AppointmentsScreen() {
           )}
           renderItem={({ item }) => {
             const status = STATUS_META[item.status] ?? STATUS_META.pending;
+
+            const handleCardPress = () => {
+              if (item.status === "approved") {
+                navigation.navigate("Checkout", { appointmentId: item.id });
+              }
+            };
             return (
-              <View
+              <TouchableOpacity
+                activeOpacity={item.status === "approved" ? 0.7 : 1}
+                onPress={handleCardPress}
                 style={[
                   styles.appointmentCard,
                   { borderLeftColor: status.color },
@@ -192,7 +200,13 @@ export default function AppointmentsScreen() {
 
                 <View style={styles.timeBlock}>
                   <Text style={styles.timeText}>{item.time}</Text>
-                  <Text style={styles.priceText}>{item.totalPrice} ₺</Text>
+                  <Text style={styles.priceText}>
+                    {item.status === "completed" &&
+                    item.checkoutDetails?.finalTotal
+                      ? item.checkoutDetails.finalTotal
+                      : item.totalPrice}{" "}
+                    ₺
+                  </Text>
                 </View>
 
                 {item.status === "pending" && (
@@ -200,21 +214,27 @@ export default function AppointmentsScreen() {
                     <TouchableOpacity
                       activeOpacity={0.7}
                       style={styles.cancelButton}
-                      onPress={() => handleCancel(item.id)}
+                      onPress={(e) => {
+                        e.stopPropagation(); // Kartın adisyonu açmasını engeller
+                        handleCancel(item.id);
+                      }}
                     >
                       <Text style={styles.cancelIcon}>✕</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      activeOpacity={0.85}
+                      activeOpacity={0.7}
                       style={styles.confirmButton}
-                      onPress={() => handleAccept(item.id)}
+                      onPress={(e) => {
+                        e.stopPropagation(); // Kartın adisyonu açmasını engeller
+                        handleAccept(item.id);
+                      }}
                     >
                       <Text style={styles.buttonText}>Onayla</Text>
                     </TouchableOpacity>
                   </View>
                 )}
-              </View>
+              </TouchableOpacity>
             );
           }}
         />
