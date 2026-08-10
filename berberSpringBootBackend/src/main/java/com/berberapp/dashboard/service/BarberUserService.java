@@ -79,6 +79,8 @@ public class BarberUserService {
                 barber.id(),
                 barber.name(),
                 barber.location(),
+                barber.address(),
+                barber.workingHours(),
                 barber.rating(),
                 barber.image(),
                 barber.inviteCode(),

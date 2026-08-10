@@ -1,5 +1,6 @@
 package com.berberapp.dashboard.controller;
 
+import com.berberapp.dashboard.dto.CustomPrincipal;
 import com.berberapp.dashboard.dto.ExpenseResponseDto;
 import com.berberapp.dashboard.dto.ExpensesSummaryDto;
 import com.berberapp.dashboard.dto.ExpensesValidateDto;
@@ -8,6 +9,7 @@ import com.berberapp.dashboard.service.ExpensesService;
 import com.berberapp.dashboard.service.JwtService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,24 +27,22 @@ public class ExpensesController {
     }
 
     @PostMapping
-    public ResponseEntity<ExpensesModel> addExpense(@Valid @RequestBody ExpensesValidateDto expense, @RequestAttribute("barberId") String barberId) {
+    public ResponseEntity<ExpensesModel> addExpense(@Valid @RequestBody ExpensesValidateDto expense, @AuthenticationPrincipal CustomPrincipal principal) {
 
-        ExpensesModel savedExpense = expensesService.addExpense(expense,barberId);
+        ExpensesModel savedExpense = expensesService.addExpense(expense,principal.barberId());
 
         return ResponseEntity.ok(savedExpense);
     }
 
     @GetMapping("monthly")
     public ResponseEntity<ExpensesSummaryDto> getMonthlyExpenses(
-            @RequestAttribute("barberId") String barberId, // Id gibi bilgileri tokenden al hep
+            @AuthenticationPrincipal CustomPrincipal principal, // Id gibi bilgileri tokenden al hep
             @RequestParam int year,
             @RequestParam int month
     ) {
-        ExpensesSummaryDto expenseList = expensesService.calculateMonthlyTotalExpenses(barberId, year, month);
-
+        ExpensesSummaryDto expenseList = expensesService.calculateMonthlyTotalExpenses(principal.barberId(), year, month);
 
         return ResponseEntity.ok(expenseList);
     }
-
 
 }

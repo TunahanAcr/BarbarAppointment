@@ -23,6 +23,8 @@ public class BarberService {
                 null, // Bunu mongo kendisi vercek
                 request.name(), // Admin gönderiyor
                 request.location(), // Admin gönderiyor
+                request.fullAddress(),
+                request.workingHours(),
                 5.0,
                 request.image(), // Admin gönderiyor
                 generatedInviteCode, // Methodumuz oluşturuyor

@@ -4,6 +4,7 @@ import com.berberapp.dashboard.model.BarberModel;
 import com.berberapp.dashboard.service.BarberService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +26,9 @@ public class BarberController {
 
     public record CreateBarberRequest(
             @NotBlank String name,
-            String location,
+            GeoJsonPoint location,
+            BarberModel.Address fullAddress,
+            BarberModel.WorkingHours workingHours,
             String image
     ) {}
 

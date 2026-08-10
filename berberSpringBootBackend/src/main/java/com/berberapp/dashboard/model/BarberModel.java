@@ -2,6 +2,7 @@
 package com.berberapp.dashboard.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.data.mongodb.core.mapping.Document;
 import jakarta.validation.constraints.NotBlank;
 
@@ -11,11 +12,23 @@ public record BarberModel(
 
         @NotBlank String name,
 
-        String location,
+        GeoJsonPoint location,
+        Address address,
+        WorkingHours workingHours,
         Double rating,
         String image,
         String inviteCode, // Bu invite code ile userlar ile dükkanlarını eşleyeceğim
         boolean claimed // Bu berber daha önceden bir userla eşleşmiş mi kontrolü
 ) {
+    public record Address(
+            String city,
+            String district,
+            String fullAddress
+    ){}
+
+    public record WorkingHours(
+            String open,
+            String close
+    ){}
 }
 

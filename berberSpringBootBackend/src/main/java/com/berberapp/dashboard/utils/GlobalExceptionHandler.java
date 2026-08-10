@@ -1,6 +1,8 @@
 package com.berberapp.dashboard.utils;
 
+import com.berberapp.dashboard.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -33,5 +35,39 @@ public class GlobalExceptionHandler {
         //    "title": "Açıklama 3 ile 50 karakter arasında olmalıdır.",
         //    "price": "Gider tutarı en az 1 TL olmalıdır!"
         //}
+    }
+
+
+
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public Map<String,String> handleAccessDeniedException(AccessDeniedException e) {
+        Map<String,String> error = new HashMap<>();
+
+        error.put("error", e.getMessage());
+        return error;
+    }
+
+
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public Map<String,String> handleResourceNotFoundException(ResourceNotFoundException e) {
+        Map<String,String> error = new HashMap<>();
+
+        error.put("error", e.getMessage());
+        return error;
+    }
+
+
+
+    // Öngöremediğimiz hatalar için
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR) // 500 Döner
+    @ExceptionHandler(Exception.class)
+    public Map<String,String> handleAllUncaughtException(Exception e) {
+        Map<String,String> error = new HashMap<>();
+
+        error.put("error", e.getMessage());
+        return error;
     }
 }

@@ -1,5 +1,6 @@
 package com.berberapp.dashboard.config;
 
+import com.berberapp.dashboard.dto.CustomPrincipal;
 import com.berberapp.dashboard.service.JwtService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -52,18 +53,16 @@ public class JwtFilter extends OncePerRequestFilter { // Frontendden gelen her r
                 String barberId = claims.get("barberId", String.class);
                 String role = claims.get("role", String.class);
 
-                // Controllerda kullanabilmek için requestin attributelarına ekledik
-                request.setAttribute("userEmail", userEmail);
-                request.setAttribute("role", role);
-                request.setAttribute("barberId", barberId);
+                // Kendi custom principal objemize bilgileri doldurduk
+                CustomPrincipal userPrincipal = new CustomPrincipal(userEmail, barberId, role);
 
 
                 List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(role));
 
-                if(request.getAttribute("userEmail") != null && SecurityContextHolder.getContext().getAuthentication() == null) { // Bu kişi daha önceden securtycontexte kaydedilmiş mi kontrolü
+                    if(userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) { // Bu kişi daha önceden securtycontexte kaydedilmiş mi kontrolü
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             // Principal olarak unique bir değer koyduk ilerde dükkann id sine çalışan hesapları da bağlandığında kimin hangi işlemi yaptığını email üzerinden loglıcaz
-                            request.getAttribute("userEmail"), null, authorities // principal, credential, authorities
+                            userPrincipal, null, authorities // principal, credential, authorities
                     );
 
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request)); // o anki IP adresini, Tarayıcı bilgisini ve Oturum (Session) ID'sini alır tokenle birlikte

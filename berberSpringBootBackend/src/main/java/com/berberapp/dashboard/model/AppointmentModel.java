@@ -1,16 +1,23 @@
 package com.berberapp.dashboard.model;
 
+import com.berberapp.dashboard.dto.CheckoutRequest;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.time.Instant;
 
 @Document(collection = "appointments") // MongoDB Compass'taki isimle birebir aynı olmalı!
 public record AppointmentModel(
         @Id /* _id alanını temsil ediyor*/ String id,
-        ObjectId barberId,    // 'I' harfi büyük, Compass ile aynı
+
+        @Field(targetType = FieldType.OBJECT_ID)
+        String barberId,    // Db de objectid java da String kolaylık açısından
+
         String barberName,
         String date,
         String time,
@@ -19,10 +26,12 @@ public record AppointmentModel(
         Integer totalPrice, // DB'de Int32 görünüyor, Integer daha iyi olur
         String userName,
         ObjectId userId,      // DB'de ObjectId ama String olarak okunabilir
-        java.time.Instant createdAt,
         String status,
-        Boolean isActive
-) {
+        CheckoutDetails checkoutDetails,
+        Boolean isActive,
+        java.time.Instant createdAt
+
+        ) {
     // Compact Constructor: Default değer atamak için kullanılır
     public AppointmentModel {
         if (status == null) {
@@ -38,6 +47,14 @@ public record AppointmentModel(
         }
     }
 
+    public record CheckoutDetails(
+            Double originalTotal,
+            Double finalTotal,
+            List<CheckoutRequest.ExtraItem> extras,
+            String paymentMethod,
+            LocalDateTime completedAt
+    ){}
+
     // Bu metot, mevcut randevunun birebir aynısını alıp,
     // sadece status kısmına yeni değeri koyarak yepyeni bir kopya (record) üretir.
     public AppointmentModel withStatusandisActive(String newStatus, Boolean newisActive) {
@@ -52,9 +69,10 @@ public record AppointmentModel(
                 this.totalPrice(),
                 this.userName(),
                 this.userId(),
-                this.createdAt(),
                 newStatus, // burası değişiyor!
-                newisActive // Burası değişiyor
-        );
+                this.checkoutDetails(),
+                newisActive, // Burası değişiyor
+                this.createdAt()
+                );
     }
 }
