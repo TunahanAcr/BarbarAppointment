@@ -17,6 +17,8 @@ export const Colors = {
   error: "#C0453A", // bastırılmış kırmızı — iptal / hata
   errorMuted: "rgba(192, 69, 58, 0.14)",
   success: "#5B8C5A", // ileride onay/başarı mesajları için
+  info: "#4A7A8C", // ikincil aksiyon rengi (ör. "Adisyon Aç") — primary'den ayrışsın diye
+  infoMuted: "rgba(74, 122, 140, 0.14)",
 
   // Tipografi
   text: "#F2EDE4", // ana metin — sıcak kırık beyaz

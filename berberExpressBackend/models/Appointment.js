@@ -22,7 +22,7 @@ const AppointmentSchema = new mongoose.Schema({
 
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
+    ref: "User", // Kullanıcıya referans verir
     required: true,
   },
 
@@ -36,6 +36,17 @@ const AppointmentSchema = new mongoose.Schema({
     type: String,
     enum: ["pending", "approved", "completed", "no-show", "cancelled"],
     default: "pending",
+  },
+
+  paymentMethod: {
+    type: String,
+    enum: ["online", "at-salon"],
+    default: "at-salon",
+  },
+
+  onlinePaidAmount: {
+    type: Number,
+    default: 0,
   },
 
   // Adisyon Kasa detayları

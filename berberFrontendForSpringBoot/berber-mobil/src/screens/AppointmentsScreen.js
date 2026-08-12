@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -11,26 +11,10 @@ import {
 import { Colors } from "../constants/colors";
 import { useAppointments } from "../hooks/useAppointments";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import LoadingIndicator from "../utils/LoadingScreen";
+import AppointmentCard from "../utils/AppointmentCard";
 
 const { width } = Dimensions.get("window");
-
-const STATUS_META = {
-  approved: {
-    label: "Onaylandı",
-    color: Colors.primary,
-    bg: Colors.primaryMuted,
-  },
-  cancelled: {
-    label: "İptal Edildi",
-    color: Colors.error,
-    bg: Colors.errorMuted,
-  },
-  pending: {
-    label: "Onay Bekliyor",
-    color: Colors.accent,
-    bg: Colors.accentMuted,
-  },
-};
 
 const getInitials = (name = "") =>
   name
@@ -45,35 +29,30 @@ export default function AppointmentsScreen({ navigation }) {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
-  const [dates, setDates] = useState([]);
   const [berberId, setBerberId] = useState(null);
-  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
 
   // 🗓️ 14 Günlük Şerit Hazırlığı
-  useEffect(() => {
+  const dates = useMemo(() => {
     const tempDates = [];
     for (let i = 0; i < 14; i++) {
       const date = new Date();
       date.setDate(date.getDate() + i);
       tempDates.push(date.toISOString().split("T")[0]);
     }
-    setDates(tempDates);
+    return tempDates;
   }, []);
 
   const {
     appointments,
     netDailyRevenue,
+    pendingDailyRevenue,
     refetch,
     handleAccept,
     handleCancel,
     invalidateDashboard,
+    isLoading,
+    isFetching,
   } = useAppointments(selectedDate);
-
-  const onRefresh = async () => {
-    setIsPullRefreshing(true); // Spinner'ı indir
-    await refetch(); // TanStack'in veriyi çekip bitirmesini bekle
-    setIsPullRefreshing(false); // İşlem bitince spinner'ı geri topla
-  };
 
   return (
     <View style={styles.container}>
@@ -85,7 +64,8 @@ export default function AppointmentsScreen({ navigation }) {
           data={dates}
           keyExtractor={(item) => item}
           contentContainerStyle={styles.dateStripContent}
-          renderItem={({ item }) => {
+
+          renderItem={({ item, index }) => {
             const isSelected = item === selectedDate;
             const dateObj = new Date(item);
             return (
@@ -128,116 +108,53 @@ export default function AppointmentsScreen({ navigation }) {
             </Text>
           </View>
           <View style={styles.miniStats}>
-            <Text style={styles.miniStatLabel}>Net Kazanç</Text>
+            <Text style={styles.miniStatLabel}>Net Gelir</Text>
             <Text style={styles.miniStatText}>{netDailyRevenue}₺</Text>
+          </View>
+          <View style={styles.miniStats}>
+            <Text style={styles.miniStatLabel}>Bekleyen</Text>
+            <Text style={styles.miniStatText}>{pendingDailyRevenue}₺</Text>
           </View>
         </View>
 
-        <FlatList
-          data={appointments}
-          keyExtractor={(item) => item.id.toString()}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24, flexGrofw: 1 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={isPullRefreshing}
-              onRefresh={onRefresh}
-              tintColor="#C9A24B" // iOS spinner rengi — eksik olan buydu
-              colors={[Colors.primary]} // Android spinner rengi
-            />
-          }
-          ListEmptyComponent={() => (
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconCircle}>
-                <Text style={styles.emptyIcon}>✂️</Text>
+        {isLoading ? (
+          <LoadingIndicator />
+        ) : (
+          <FlatList
+            data={appointments}
+            keyExtractor={(item) => item.id.toString()}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 24, flexGrofw: 1 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={isFetching && !isLoading}
+                onRefresh={() => refetch()}
+                tintColor="#C9A24B" // iOS spinner rengi — eksik olan buydu
+                colors={[Colors.primary]} // Android spinner rengi
+              />
+            }
+            ListEmptyComponent={() => (
+              <View style={styles.emptyContainer}>
+                <View style={styles.emptyIconCircle}>
+                  <Text style={styles.emptyIcon}>✂️</Text>
+                </View>
+                <Text style={styles.emptyText}>
+                  Seçili gün için randevu planı bulunmamaktadır.
+                </Text>
               </View>
-              <Text style={styles.emptyText}>
-                Seçili gün için randevu pladdnı bulunmamaktadır.
-              </Text>
-            </View>
-          )}
-          renderItem={({ item }) => {
-            const status = STATUS_META[item.status] ?? STATUS_META.pending;
-
-            const handleCardPress = () => {
-              if (item.status === "approved") {
-                navigation.navigate("Checkout", { appointmentId: item.id });
-              }
-            };
-            return (
-              <TouchableOpacity
-                activeOpacity={item.status === "approved" ? 0.7 : 1}
-                onPress={handleCardPress}
-                style={[
-                  styles.appointmentCard,
-                  { borderLeftColor: status.color },
-                ]}
-              >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {getInitials(item.userName)}
-                  </Text>
-                </View>
-
-                <View style={styles.customerInfo}>
-                  <Text style={styles.customerName} numberOfLines={1}>
-                    {item.userName}
-                  </Text>
-                  <View
-                    style={[styles.statusPill, { backgroundColor: status.bg }]}
-                  >
-                    <View
-                      style={[
-                        styles.statusDot,
-                        { backgroundColor: status.color },
-                      ]}
-                    />
-                    <Text style={[styles.statusText, { color: status.color }]}>
-                      {status.label}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.timeBlock}>
-                  <Text style={styles.timeText}>{item.time}</Text>
-                  <Text style={styles.priceText}>
-                    {item.status === "completed" &&
-                    item.checkoutDetails?.finalTotal
-                      ? item.checkoutDetails.finalTotal
-                      : item.totalPrice}{" "}
-                    ₺
-                  </Text>
-                </View>
-
-                {item.status === "pending" && (
-                  <View style={styles.actionButtons}>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      style={styles.cancelButton}
-                      onPress={(e) => {
-                        e.stopPropagation(); // Kartın adisyonu açmasını engeller
-                        handleCancel(item.id);
-                      }}
-                    >
-                      <Text style={styles.cancelIcon}>✕</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      style={styles.confirmButton}
-                      onPress={(e) => {
-                        e.stopPropagation(); // Kartın adisyonu açmasını engeller
-                        handleAccept(item.id);
-                      }}
-                    >
-                      <Text style={styles.buttonText}>Onayla</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </TouchableOpacity>
-            );
-          }}
-        />
+            )}
+            renderItem={({ item }) => (
+              <AppointmentCard
+                item={item}
+                onCancel={handleCancel}
+                onAccept={handleAccept}
+                onCheckout={(id) =>
+                  navigation.navigate("Checkout", { appointmentId: id })
+                }
+              />
+            )}
+          />
+        )}
       </View>
     </View>
   );

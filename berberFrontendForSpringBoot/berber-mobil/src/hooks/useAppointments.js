@@ -6,41 +6,53 @@ import { useState, useEffect } from "react";
 import { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
 
-export const useAppointments = (selectedDate, onlyPending = false) => {
+export const useAppointments = (selectedDate) => {
   const { user } = useContext(AuthContext); // AuthContext'ten user bilgilerini alıyoruz
   const barberId = user?.barberId; // Berber ID'sini user objesinden alıyoruz
 
-  // O an animasyonla silinen kartın ID'sini tutan state
-  const [removingItemId, setRemovingItemId] = useState(null);
   const queryClient = useQueryClient(); //Global cache managera erişim aynı ugulamada 1 kere oluşturulur ve tüm componentlerde kullanılır
 
   // 🔄 Veri Çekme Fonksiyonu
   const fetchDashboardData = async (date) => {
-    const requests = [
-      api.get(
-        `/dashboard/appointments/barber/${barberId}/price?status=pending&fullDate=${date}`,
-      ),
-      api.get(
-        `/dashboard/appointments/barber/${barberId}/price?status=approved&fullDate=${date}`,
-      ),
-      api.get(
-        `/dashboard/appointments/barber/${barberId}/daily?fullDate=${date}`,
-      ),
-    ];
+    try {
+      const requests = [
+        api.get(
+          `/dashboard/appointments/barber/${barberId}/price?status=pending&fullDate=${date}`,
+        ),
+        api.get(
+          `/dashboard/appointments/barber/${barberId}/price?status=approved&fullDate=${date}`,
+        ),
+        api.get(
+          `/dashboard/appointments/barber/${barberId}/price?status=completed&fullDate=${date}`,
+        ),
+        api.get(
+          `/dashboard/appointments/barber/${barberId}/daily?fullDate=${date}`,
+        ),
+      ];
 
-    const [pendingRevenueResponse, netRevenueResponse, appointmentsResponse] =
-      await Promise.all(requests);
-    return {
-      appointments: onlyPending
-        ? appointmentsResponse.data.filter((appt) => appt.status === "pending")
-        : appointmentsResponse.data,
-      pendingDailyRevenue: pendingRevenueResponse.data,
-      netDailyRevenue: netRevenueResponse?.data || 0,
-    };
+      const [pendingRes, approvedRes, netRevenueRes, appointmentsRes] =
+        await Promise.all(requests);
+
+      const totalPendingRevenue =
+        (pendingRes.data || 0) + (approvedRes.data || 0);
+
+      return {
+        appointments: appointmentsRes.data,
+        pendingDailyRevenue: totalPendingRevenue,
+        netDailyRevenue: netRevenueRes.data || 0,
+      };
+    } catch (error) {
+      // İŞTE BURASI BİZE GERÇEK SUÇLUYU SÖYLEYECEK!
+      console.error("FRONTEND İSTEK PATLADI:", error.message);
+      console.error("Backend'den gelen hata detayı:", error.response?.data);
+      console.error("Hangi URL'de patladı?", error.config?.url);
+
+      throw error; // TanStack'e hatayı geri fırlat ki sonsuz döngüyü görelim
+    }
   };
   // bu dördü otomatik olarak oluşturulur ve biz sadece fonksiyonları tanımlarız. data : api den gelen veri, isLoading: ilk veri çekilirken true olur, isFetching: her veri güncellemesinde true olur, refetch: manuel olarak tekrar API çağırır
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["dashboardData", barberId, selectedDate, { onlyPending }], // Verinin benzersiz anahtarı
+    queryKey: ["dashboardData", barberId, selectedDate], // Verinin benzersiz anahtarı
     queryFn: () => fetchDashboardData(selectedDate), // Veriyi çekme fonksiyonu
     refetchOnWindowFocus: true, // Taba geri döndüğünde veriyi otomatik tazeler
     enabled: !!barberId, // berberId varsa çalıştır yoksa çalıştırma
@@ -55,18 +67,9 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
       "Bu randevuyu onaylamak istediğinize emin misiniz?",
       [
         { text: "İptal", style: "cancel" },
-        { text: "Onayla", onPress: () => onActionPress(id, "accept") },
+        { text: "Onayla", onPress: () => onAccept.mutate(id) },
       ],
     );
-  };
-
-  const onActionPress = (id, type) => {
-    setRemovingItemId(id);
-    if (type === "accept") {
-      onAccept.mutate(id);
-    } else if (type === "cancel") {
-      onCancel.mutate(id);
-    }
   };
 
   const onAccept = useMutation({
@@ -93,7 +96,7 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
       "Bu randevuyu iptal etmek istediğinize emin misiniz?",
       [
         { text: "İptal", style: "cancel" },
-        { text: "Onayla", onPress: () => onActionPress(id, "cancel") },
+        { text: "Onayla", onPress: () => onCancel.mutate(id) },
       ],
     );
   };
@@ -132,12 +135,10 @@ export const useAppointments = (selectedDate, onlyPending = false) => {
     netDailyRevenue: data?.netDailyRevenue || 0,
     pendingDailyRevenue: data?.pendingDailyRevenue || 0,
     isLoading, // Sadece ilk kez veri .çekilirken true olur
-    refreshing: isFetching, // Her güncellemede true olur
+    isFetching, // Her güncellemede true olur
     refetch,
     handleAccept,
     handleCancel,
-    removingItemId,
-    setRemovingItemId,
     invalidateDashboard,
   };
 };

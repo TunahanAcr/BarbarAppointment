@@ -15,6 +15,7 @@ import RegisterScreen from "./src/screens/RegisterScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import SuccessScreen from "./src/screens/SuccessScreen";
 import BarberProfileScreen from "./src/screens/BarberProfileScreen";
+import PaymentScreen from "./src/screens/PaymentScreen";
 
 // Navigasyon Yığını Oluşturma
 const Stack = createNativeStackNavigator();
@@ -93,6 +94,8 @@ export default function App() {
           <Stack.Screen name="Summary" component={SummaryScreen} />
 
           <Stack.Screen name="Success" component={SuccessScreen} />
+
+          <Stack.Screen name="PaymentScreen" component={PaymentScreen} />
         </Stack.Navigator>
       </NavigationContainer>
       {/* SafeAreaView çentik ve yuvarlak köşeleri hesaba katarak içeriği güvenli bir alanda tutar */}
