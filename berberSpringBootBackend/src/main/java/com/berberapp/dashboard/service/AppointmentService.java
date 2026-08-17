@@ -5,9 +5,18 @@ import com.berberapp.dashboard.exceptions.ResourceNotFoundException;
 import com.berberapp.dashboard.model.AppointmentModel;
 import com.berberapp.dashboard.repository.AppointmentRepository;
 import org.bson.types.ObjectId;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import org.springframework.security.access.AccessDeniedException;import java.time.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.client.RestTemplate;
+
+
+import org.springframework.http.HttpHeaders;
+import java.time.*;
 import java.util.List;
 
 @Service
@@ -17,6 +26,12 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
     public AppointmentService(AppointmentRepository repository) {
         this.appointmentRepository = repository;
     }
+
+    @Value("${nodejs.backend.url}")
+    private String nodeJsUrl;
+
+    @Value("${internal.api.key}")
+    private String internalApiKey;
 
 
 
@@ -47,10 +62,9 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
     }
 
 
-
     // Günlük geliri hesaplamak için appointmentların priceını dön
-    public int getAllPrice(String barberId, String status, String fullDate) {
-        Integer totalDailyRevenue = appointmentRepository.calculateDailyRevenue(barberId, status, fullDate);
+    public double getAllPrice(String barberId, String status, String fullDate) {
+        Double totalDailyRevenue = appointmentRepository.calculateDailyRevenue(barberId, status, fullDate);
 
         return totalDailyRevenue != null ? totalDailyRevenue : 0;
     }
@@ -77,7 +91,6 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
 
 
-
     public AppointmentModel getAppointmentById(String appointmnetId, String currentBarberId) {
 
         AppointmentModel appointment = appointmentRepository.findById(appointmnetId)
@@ -91,6 +104,7 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
     }
 
 
+    // Adisyon girip randevuyu bitir
     public AppointmentModel checkoutAppointment(String appointmentId, String currentBarberId, CheckoutRequest request) {
         // Randevuyu bul
         AppointmentModel appointment = appointmentRepository.findById(appointmentId)
@@ -138,7 +152,9 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
                 appointment.totalPrice(),
                 appointment.userName(),
                 appointment.userId(),
-                "completed", // Statusü güncelledik
+                "completed", // Approvedtan completeda çevirdik
+                appointment.bookingPaymentMethod(),
+                appointment.onlinePaidAmount(),
                 updatedDetails, // Adisyonu güncelledik
                 false, // isActive false yaptık
                 appointment.createdAt()
@@ -146,5 +162,32 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
         // Db ye kaydet
         return appointmentRepository.save(completedAppointment);
+    }
+
+
+    // Para iadesi işlemi
+    public void cancelAndRefundAppointment(String appointmentId) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        // Güvenlik anahtarını nodeJs e göndermek üzere headera ekliyoruz
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("x-internal-api-key", internalApiKey);
+
+        HttpEntity<String> entity = new HttpEntity<>(headers);
+
+        String url = nodeJsUrl + "/api/payment/refund/" + appointmentId;
+
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, entity, String.class);
+
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                throw new RuntimeException("Nodejs iadeyi yapmadı");
+            }
+        }
+
+        catch (Exception e) {
+            throw new RuntimeException("İade işlemi sırasında sunucu hatası:" + e.getMessage());
+        }
+
     }
 }

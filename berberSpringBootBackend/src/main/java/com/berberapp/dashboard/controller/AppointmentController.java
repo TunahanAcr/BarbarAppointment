@@ -117,9 +117,9 @@ public class AppointmentController {
 
     // O günkü kazanılan miktar ve kazanılması beklenen miktar
     @GetMapping("/barber/{barberId}/price")
-    public  ResponseEntity<Integer> getPrices(@PathVariable String barberId, @RequestParam String status, @RequestParam String fullDate) {
+    public  ResponseEntity<Double> getPrices(@PathVariable String barberId, @RequestParam String status, @RequestParam String fullDate) {
 
-        int price = appointmentService.getAllPrice(barberId, status, fullDate );
+        double price = appointmentService.getAllPrice(barberId, status, fullDate );
 
         return ResponseEntity.ok(price);
     }
@@ -147,8 +147,10 @@ public class AppointmentController {
     }
 
 
-
-
-
-
+    // Randevu iptal ve iade işlemi
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<?> cancelAppointment(@PathVariable String id) {
+        appointmentService.cancelAndRefundAppointment(id);
+        return ResponseEntity.ok().body("Randevu iptal edildi ve iade tetiklendi");
+    }
 }

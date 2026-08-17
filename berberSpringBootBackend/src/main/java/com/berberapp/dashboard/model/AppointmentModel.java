@@ -27,6 +27,8 @@ public record AppointmentModel(
         String userName,
         ObjectId userId,      // DB'de ObjectId ama String olarak okunabilir
         String status,
+        String bookingPaymentMethod,
+        Double onlinePaidAmount,
         CheckoutDetails checkoutDetails,
         Boolean isActive,
         java.time.Instant createdAt
@@ -70,6 +72,8 @@ public record AppointmentModel(
                 this.userName(),
                 this.userId(),
                 newStatus, // burası değişiyor!
+                this.bookingPaymentMethod(),
+                this.onlinePaidAmount(),
                 this.checkoutDetails(),
                 newisActive, // Burası değişiyor
                 this.createdAt()
