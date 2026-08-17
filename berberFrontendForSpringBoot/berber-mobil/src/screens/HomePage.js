@@ -13,27 +13,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Colors } from "../constants/colors";
 import { useAppointments } from "../hooks/useAppointments";
-import { SwipeableAppointmentCard } from "../constants/SwipeableAppointmentCard";
+import LoadingIndicator from "../utils/LoadingScreen";
+import AppointmentCard from "../utils/AppointmentCard";
 
 const { width } = Dimensions.get("window");
-
-const STATUS_META = {
-  approved: {
-    label: "Onaylandı",
-    color: Colors.primary,
-    bg: Colors.primaryMuted,
-  },
-  cancelled: {
-    label: "İptal Edildi",
-    color: Colors.error,
-    bg: Colors.errorMuted,
-  },
-  pending: {
-    label: "Onay Bekliyor",
-    color: Colors.accent,
-    bg: Colors.accentMuted,
-  },
-};
 
 const getInitials = (name = "") =>
   name
@@ -44,9 +27,8 @@ const getInitials = (name = "") =>
     .map((part) => part[0]?.toUpperCase())
     .join("");
 
-export default function App() {
+export default function App({ navigation }) {
   const today = new Date().toISOString().split("T")[0];
-  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const {
     appointments,
     netDailyRevenue,
@@ -54,16 +36,14 @@ export default function App() {
     refetch,
     handleAccept,
     handleCancel,
-    removingItemId,
-    setRemovingItemId,
     invalidateDashboard,
-  } = useAppointments(today, true);
+    isLoading,
+    isFetching,
+  } = useAppointments(today);
 
-  const onRefresh = async () => {
-    setIsPullRefreshing(true);
-    await refetch();
-    setIsPullRefreshing(false);
-  };
+  if (isLoading) {
+    return <LoadingIndicator />;
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -98,8 +78,10 @@ export default function App() {
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}
         refreshControl={
           <RefreshControl
-            refreshing={isPullRefreshing}
-            onRefresh={onRefresh}
+            // isFetching her ağ isteğinde true olur isLoading sadece ilk açlışıta cache boşken
+            // Bu yüzden sadece en başta büyük yükleniyor onun dışında bu ufak pullrefresh butonu
+            refreshing={isFetching && !isLoading}
+            onRefresh={() => refetch()}
             tintColor="#C9A24B" // iOS spinner rengi — eksik olan buydu
             colors={[Colors.primary]} // Android spinner rengi
           />
@@ -114,73 +96,16 @@ export default function App() {
             </Text>
           </View>
         )}
-        renderItem={({ item }) => {
-          const status = STATUS_META[item.status] ?? STATUS_META.pending;
-          return (
-            <SwipeableAppointmentCard
-              isRemoving={item.id === removingItemId}
-              onAnimationComplete={() => {}}
-            >
-              <View
-                style={[
-                  styles.appointmentCard,
-                  { borderLeftColor: status.color },
-                ]}
-              >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {getInitials(item.userName)}
-                  </Text>
-                </View>
-
-                <View style={styles.customerInfo}>
-                  <Text style={styles.customerName} numberOfLines={1}>
-                    {item.userName}
-                  </Text>
-                  <View
-                    style={[styles.statusPill, { backgroundColor: status.bg }]}
-                  >
-                    <View
-                      style={[
-                        styles.statusDot,
-                        { backgroundColor: status.color },
-                      ]}
-                    />
-                    <Text style={[styles.statusText, { color: status.color }]}>
-                      {status.label}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.timeBlock}>
-                  <Text style={styles.timeText}>{item.time}</Text>
-                  <Text style={styles.priceText}>{item.totalPrice} ₺</Text>
-                </View>
-
-                {/* Sadece beklemedeyse butonları göster */}
-                {item.status === "pending" && (
-                  <View style={styles.actionButtons}>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      style={styles.cancelButton}
-                      onPress={() => handleCancel(item.id)}
-                    >
-                      <Text style={styles.cancelIcon}>✕</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      style={styles.confirmButton}
-                      onPress={() => handleAccept(item.id)}
-                    >
-                      <Text style={styles.buttonText}>Onayla</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-            </SwipeableAppointmentCard>
-          );
-        }}
+        renderItem={({ item }) => (
+          <AppointmentCard
+            item={item}
+            onCancel={handleCancel}
+            onAccept={handleAccept}
+            onCheckout={(id) =>
+              navigation.navigate("Checkout", { appointmentId: id })
+            }
+          />
+        )}
       />
     </SafeAreaView>
   );

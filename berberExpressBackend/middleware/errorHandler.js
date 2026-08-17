@@ -29,7 +29,7 @@ const errorHandler = (err, req, res, next) => {
     );
   }
 
-  res.status(customError.statusCode).json({
+  res.status(customError.statusCode || 500).json({
     success: false,
     message: customError.message,
     stack:

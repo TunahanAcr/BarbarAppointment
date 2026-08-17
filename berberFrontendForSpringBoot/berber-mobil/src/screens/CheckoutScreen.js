@@ -61,8 +61,14 @@ export default function CheckoutScreen({ route, navigation }) {
       },
       {
         onSuccess: () => {
-          Alert.alert("Adisyon kaydedildi", [
-            { text: "Tamam", onPress: () => navigation.goBack() },
+          Alert.alert("Başarılı", "Adisyon kaydedildi", [
+            {
+              text: "Tamam",
+              onPress: () =>
+                navigation.navigate("MainTabs", {
+                  screen: "Appointments",
+                }),
+            },
           ]);
         },
       },

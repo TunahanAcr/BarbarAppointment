@@ -62,6 +62,7 @@ const appointmentSchema = Joi.object({
         _id: Joi.string(),
         name: Joi.string().required(),
         duration: Joi.string(),
+        price: Joi.number(),
       }),
     )
     .min(1)
@@ -71,6 +72,8 @@ const appointmentSchema = Joi.object({
       "any.required": "Hizmetler alanı zorunludur",
     }),
   fullDate: Joi.string().required(),
+
+  bookingPaymentMethod: Joi.string().valid("online", "at_salon").optional(),
 });
 const updateSchema = Joi.object({
   name: Joi.string().min(3).max(50).messages({

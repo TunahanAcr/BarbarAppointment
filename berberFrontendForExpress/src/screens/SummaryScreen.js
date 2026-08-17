@@ -16,8 +16,16 @@ import { useState } from "react";
 
 export default function SummaryScreen({ navigation }) {
   // Zustanddan gelen veriyi karşılıyoruz
-  const { barber, date, time, services, totalPrice, fullDate } =
-    useAppointmentStore();
+  const {
+    barber,
+    date,
+    time,
+    services,
+    totalPrice,
+    fullDate,
+    bookingPaymentMethod,
+    setBookingPaymentMethod,
+  } = useAppointmentStore();
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -25,13 +33,16 @@ export default function SummaryScreen({ navigation }) {
   const handleConfirm = async () => {
     setIsLoading(true); // Yükleniyor durumunu başlat
 
+    console.log("Ham servis:", services);
     try {
       //1- Gönderilecek veriyi paketle
       const cleanServices = services.map((service) => ({
         name: service.name,
         duration: service.duration,
         _id: service._id,
+        price: service.price,
       }));
+      console.log("Temiz servis:", cleanServices);
 
       //Gönderilecek Paket Backend Şemasına Uygun
       const appointmentData = {
@@ -41,6 +52,7 @@ export default function SummaryScreen({ navigation }) {
         time: time, //Zustand dan alınıyor
         services: cleanServices,
         fullDate: fullDate, //Zustand dan alınıyor
+        bookingPaymentMethod: bookingPaymentMethod,
       };
 
       //2- API ye POST REQUEST
@@ -50,19 +62,46 @@ export default function SummaryScreen({ navigation }) {
       if (response.status === 200 || response.status === 201) {
         //Gelen hhtp kodu 200-299 arasında mı diye bakar
 
-        navigation.navigate("Success");
+        // Kaydettiğimiz randevunun id sini alıyoruz iyzicoya göndermek için
+        const newAppointmentId = response.data.data._id;
+
+        console.log(response.data);
+        console.log("Gönderilen randevu ıd:", newAppointmentId);
+
+        if (bookingPaymentMethod === "online") {
+          const paymentRes = await api.post("/payment/initialize", {
+            // sadece randevu id sini gönderiyorum iyziconun istedği service bilgilerini backendde db den bu idye göre çekcem
+            appointmentId: newAppointmentId,
+          });
+
+          console.log("IYZICO CEVAP:", paymentRes.data);
+          const paymentUrl = paymentRes.data.paymentPageUrl;
+
+          if (paymentUrl) {
+            navigation.navigate("PaymentScreen", { url: paymentUrl });
+          } else {
+            throw new Error("Ödeme linki alınamadı");
+          }
+        } else {
+          // Salonda ödeme yapılacaksa direkt success ekranına gönder
+          // Replace yapıyorum ki desteden summary ekranını silsin geri diyip gidemesin
+          navigation.replace("Success");
+        }
       }
     } catch (err) {
-      // 4. Hata Yönetimi (Dizi/String fark etmez, patlamaz)
-      console.log("HATA DETAYI:", err);
-      // Gelen hatayı ne olursa olsun string'e çevirir
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.errors ||
-        "Hata oluştu";
+      // BÜTÜN HATAYI KONSOLA BAS
+      console.log("🔥 DEV HATA OBJESİ:", err);
+
+      if (err.response) {
+        console.log("BACKEND'DEN GELEN CEVAP:", err.response.data);
+      } else {
+        console.log("FRONTEND (REACT NATIVE) HATASI:", err.message);
+      }
+
+      const msg = err.response?.data?.message || err.message || "Hata oluştu";
       Alert.alert("Hata", String(msg));
     } finally {
-      setIsLoading(false); // Yükleniyor durumunu bitir
+      setIsLoading(false);
     }
   };
   return (
@@ -80,7 +119,7 @@ export default function SummaryScreen({ navigation }) {
         <Text style={styles.sectionTitle}>İşletme</Text>
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>{barber?.name}</Text>
-          <Text style={styles.mutedText}>Aydın, Efeler</Text>
+          <Text style={styles.mutedText}>{barber?.address.fullAddress}</Text>
         </View>
 
         {/* Tarih ve Saat */}
@@ -105,42 +144,96 @@ export default function SummaryScreen({ navigation }) {
               <Text style={styles.servicePrice}>{service.price} TL</Text>
             </View>
           ))}
-
-          {/* Ayırıcı Çizgi */}
           <View style={styles.divider} />
-
-          {/* Toplam Fiyat */}
           <View style={styles.row}>
             <Text style={styles.totalLabel}>Toplam:</Text>
             <Text style={styles.totalValue}>{totalPrice} TL</Text>
           </View>
         </View>
+
+        {/* YENİ: Ödeme Yöntemi Seçimi */}
+        <Text style={styles.sectionTitle}>Ödeme Yöntemi</Text>
+        <View style={styles.paymentContainer}>
+          <TouchableOpacity
+            style={[
+              styles.paymentCard,
+              bookingPaymentMethod === "online" && styles.selectedPaymentCard,
+            ]}
+            onPress={() => setBookingPaymentMethod("online")}
+            activeOpacity={0.8}
+          >
+            <View style={styles.paymentHeader}>
+              <Text style={styles.paymentTitle}>💳 Online Ödeme</Text>
+              <View
+                style={[
+                  styles.radioCircle,
+                  bookingPaymentMethod === "online" && styles.radioSelected,
+                ]}
+              />
+            </View>
+            <Text style={styles.paymentDesc}>
+              Randevunu güvence altına al. Ücret kartından anında çekilir.
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.paymentCard,
+              bookingPaymentMethod === "at_salon" && styles.selectedPaymentCard,
+            ]}
+            onPress={() => setBookingPaymentMethod("at_salon")}
+            activeOpacity={0.8}
+          >
+            <View style={styles.paymentHeader}>
+              <Text style={styles.paymentTitle}>🏪 Salonda Ödeme</Text>
+              <View
+                style={[
+                  styles.radioCircle,
+                  bookingPaymentMethod === "at_salon" && styles.radioSelected,
+                ]}
+              />
+            </View>
+            <Text style={styles.paymentDesc}>
+              Hizmet sonrası ücreti dükkanda nakit veya kart ile öde.
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Scroll boşluğu */}
+        <View style={{ height: 40 }} />
       </ScrollView>
 
       {/* Onay Butonu */}
       <View style={styles.footer}>
+        <View style={styles.footerPriceContainer}>
+          <Text style={styles.footerTotalLabel}>Toplam Tutar</Text>
+          <Text style={styles.footerTotalPrice}>{totalPrice} ₺</Text>
+        </View>
+
         <TouchableOpacity
           style={[
             styles.confirmButton,
-            isLoading && { opacity: 0.7 }, // Yüklenirken buton biraz soluklaşsın
+            isLoading && styles.confirmButtonDisabled,
           ]}
           activeOpacity={0.85}
           onPress={handleConfirm}
-          disabled={isLoading} // Çark dönerken butona TIKLANAMAZ!
+          disabled={isLoading}
         >
           {isLoading ? (
-            // Yüklenme anında yan yana dönen çark ve metin
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={styles.loadingRow}>
               <ActivityIndicator
                 size="small"
-                color="Colors.white"
+                color={Colors.background}
                 style={{ marginRight: 10 }}
               />
-              <Text style={styles.confirmButtonText}>Randevu Alınıyor...</Text>
+              <Text style={styles.confirmButtonText}>İşleniyor...</Text>
             </View>
           ) : (
-            // Normal durumda sadece metin
-            <Text style={styles.confirmButtonText}>Randevuyu Onayla</Text>
+            <Text style={styles.confirmButtonText}>
+              {bookingPaymentMethod === "online"
+                ? "Ödemeye Geç"
+                : "Randevuyu Onayla"}
+            </Text>
           )}
         </TouchableOpacity>
       </View>
@@ -214,12 +307,77 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "800",
   },
+
+  // --- Ödeme Yöntemi Kartları ---
+  paymentContainer: {
+    gap: 12,
+  },
+  paymentCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  selectedPaymentCard: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.surfaceElevated,
+  },
+  paymentHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  paymentTitle: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  paymentDesc: {
+    color: Colors.textMuted,
+    fontSize: 13,
+    marginTop: 8,
+    lineHeight: 18,
+  },
+  radioCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: Colors.border,
+  },
+  radioSelected: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
+  },
+
   // Alt Buton Stilleri
   footer: {
     padding: 20,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
+  footerPriceContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  footerTotalLabel: {
+    color: Colors.textMuted,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  footerTotalPrice: {
+    color: Colors.text,
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  loadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
   //Özet Ekranı Kart Stilleri
   summaryCard: {
     backgroundColor: Colors.surface,
@@ -254,6 +412,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
+  },
+  confirmButtonDisabled: {
+    opacity: 0.7,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   confirmButtonText: {
     color: Colors.background,

@@ -22,20 +22,30 @@ const AppointmentSchema = new mongoose.Schema({
 
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
+    ref: "User", // Kullanıcıya referans verir
     required: true,
-  },
-
-  createdAt: {
-    //Ne zaman aldı
-    type: Date,
-    default: Date.now,
   },
 
   status: {
     type: String,
     enum: ["pending", "approved", "completed", "no-show", "cancelled"],
     default: "pending",
+  },
+
+  bookingPaymentMethod: {
+    type: String,
+    enum: ["online", "at_salon"],
+    default: "at_salon",
+  },
+
+  onlinePaidAmount: {
+    type: Number,
+    default: 0,
+  },
+  // İade işlemleri için bu id yi saklıyoruz
+  iyzicoPaymentId: {
+    type: String,
+    default: null,
   },
 
   // Adisyon Kasa detayları
@@ -55,6 +65,11 @@ const AppointmentSchema = new mongoose.Schema({
   },
 
   isActive: { type: Boolean, default: true }, //Randevu aktif mi? (iptal edilirse false olur)
+  createdAt: {
+    //Ne zaman aldı
+    type: Date,
+    default: Date.now,
+  },
 });
 
 //Aynı berber, aynı gün, aynı saatte sadece 1 randevu olabilir

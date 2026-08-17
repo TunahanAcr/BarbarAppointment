@@ -9,8 +9,12 @@ export const useAppointmentStore = create((set, get) => ({
   totalPrice: 0,
   cartBarber: null,
   fullDate: null,
+  bookingPaymentMethod: "online",
 
   // Setter Fonksiyonları
+
+  setBookingPaymentMethod: (bookingPaymentMethod) =>
+    set({ bookingPaymentMethod: bookingPaymentMethod }),
 
   // Basit setter fonksiyonları
   //setBarber: (gelenVeri) => set({ barber: gelenVeri }) şeklinde
@@ -54,6 +58,7 @@ export const useAppointmentStore = create((set, get) => ({
       totalPrice: 0,
       cartBarber: null,
       fullDate: null,
+      paymentType: "online", // Temizlerken default değerine döndürüyoruz
     }),
 
   // Sadece sepeti temizlemek için
@@ -62,6 +67,7 @@ export const useAppointmentStore = create((set, get) => ({
       services: [],
       totalPrice: 0,
       cartBarber: null,
+      paymentType: "online", // Temizlenirken varsayılana döndür
     }),
 }));
 

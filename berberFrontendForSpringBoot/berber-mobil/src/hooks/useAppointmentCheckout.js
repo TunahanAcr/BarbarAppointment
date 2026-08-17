@@ -28,7 +28,6 @@ export const useAppointmentCheckout = (appointmentId) => {
 
     onSuccess: () => {
       console.log("Adisyon başarıyla kapatıldı");
-
       queryClient.invalidateQueries({
         queryKey: ["appointmentDetails", appointmentId],
       });
@@ -36,8 +35,8 @@ export const useAppointmentCheckout = (appointmentId) => {
       queryClient.invalidateQueries({ queryKey: ["dashboardData"] });
     },
 
-    onError: () => {
-      console.log("Adisyon kaydedilirken sorun çıktı");
+    onError: (err) => {
+      console.log(err);
     },
   });
 

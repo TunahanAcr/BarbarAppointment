@@ -159,7 +159,6 @@ export default function HomeScreen({ navigation, route }) {
         const barbersData = response.data.data;
         setBarbers(barbersData);
         setAllBarbers(barbersData);
-        console.log(response.data);
       } catch (err) {
         if (axios.isCancel(err)) {
           console.log("İstek iptal edildi");
