@@ -118,6 +118,35 @@ export const useAppointments = (selectedDate) => {
     },
   });
 
+  const handleCancelAndRefund = async (id) => {
+    Alert.alert(
+      "Randevuyu iptal et",
+      "Bu randevuyu iptal etmek istediğinize emin misiniz? Online ödemed yapıldyısa müşteriye iade edilecektir.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Evet, İptal et",
+          style: "destructive",
+          onPress: () => onCancelAndRefund.mutate(id),
+        },
+      ],
+    );
+  };
+
+  const onCancelAndRefund = useMutation({
+    mutationFn: (id) => api.post(`/dashboard/appointments/${id}/cancel`),
+    onSuccess: () => {
+      Alert.alert(
+        "Başarılı",
+        "Randevu başarıyla iptal edildi ve iade başlatıldı",
+      );
+    },
+    onError: (err) => {
+      Alert.alert("Hata", "İade işlemi başarısız oldu");
+      console.log("Hata", err);
+    },
+  });
+
   const invalidateDashboard = () => {
     queryClient.invalidateQueries({
       queryKey: ["dashboardData", barberId, selectedDate],
@@ -139,6 +168,7 @@ export const useAppointments = (selectedDate) => {
     refetch,
     handleAccept,
     handleCancel,
+    handleCancelAndRefund,
     invalidateDashboard,
   };
 };

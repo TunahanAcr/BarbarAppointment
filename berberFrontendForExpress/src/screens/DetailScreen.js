@@ -7,7 +7,10 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Colors } from "../constants/colors";
 import api from "../../api";
 import useAppointmentStore from "../store/useAppointmentStore";
@@ -54,7 +57,7 @@ export default function DetailScreen({ navigation }) {
     if (selectedDate !== null) {
       chechkAvailability();
     }
-  }, [selectedDate]); //SelectedDate değiştikçe
+  }, [selectedDate, selectedTime]); //SelectedDate veya time değiştikçe
 
   const chechkAvailability = async () => {
     try {
@@ -188,7 +191,7 @@ export default function DetailScreen({ navigation }) {
       </ScrollView>
 
       {/* Randevu Oluştur Butonu */}
-      <View style={styles.footer}>
+      <View style={[styles.footer]}>
         <TouchableOpacity
           style={[
             styles.button,

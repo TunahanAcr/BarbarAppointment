@@ -13,8 +13,11 @@ import {
 } from "react-native";
 import { Colors } from "../constants/colors";
 import useAppointmentStore from "../store/useAppointmentStore";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function BarberProfileScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  console.log("İnsets:", insets);
   const barber = useAppointmentStore((state) => state.barber);
   const setStoreBarber = useAppointmentStore((state) => state.setBarber);
 
@@ -151,7 +154,9 @@ export default function BarberProfileScreen({ navigation }) {
       </ScrollView>
 
       {/* Alt Kısım: Randevu Al Butonu (Ana Eylem) */}
-      <View style={styles.footer}>
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}
+      >
         <TouchableOpacity
           style={styles.bookButton} // Eğer berber kapalıysa buton biraz soluklaşsın
           onPress={startBooking}

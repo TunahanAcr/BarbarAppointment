@@ -25,7 +25,6 @@ exports.getBarberById = asyncHandler(async (req, res) => {
 });
 
 exports.getNearbyBarbers = asyncHandler(async (req, res) => {
-  console.log("Nearby Barbers Endpoint Called");
   const { latitude, longitude, radius } = req.query;
 
   if (!latitude || !longitude || !radius) {

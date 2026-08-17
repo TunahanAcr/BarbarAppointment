@@ -23,8 +23,8 @@ export default function SummaryScreen({ navigation }) {
     services,
     totalPrice,
     fullDate,
-    paymentType,
-    setPaymentType,
+    bookingPaymentMethod,
+    setBookingPaymentMethod,
   } = useAppointmentStore();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -33,13 +33,16 @@ export default function SummaryScreen({ navigation }) {
   const handleConfirm = async () => {
     setIsLoading(true); // Yükleniyor durumunu başlat
 
+    console.log("Ham servis:", services);
     try {
       //1- Gönderilecek veriyi paketle
       const cleanServices = services.map((service) => ({
         name: service.name,
         duration: service.duration,
         _id: service._id,
+        price: service.price,
       }));
+      console.log("Temiz servis:", cleanServices);
 
       //Gönderilecek Paket Backend Şemasına Uygun
       const appointmentData = {
@@ -49,7 +52,7 @@ export default function SummaryScreen({ navigation }) {
         time: time, //Zustand dan alınıyor
         services: cleanServices,
         fullDate: fullDate, //Zustand dan alınıyor
-        paymentType: paymentType,
+        bookingPaymentMethod: bookingPaymentMethod,
       };
 
       //2- API ye POST REQUEST
@@ -65,7 +68,7 @@ export default function SummaryScreen({ navigation }) {
         console.log(response.data);
         console.log("Gönderilen randevu ıd:", newAppointmentId);
 
-        if (paymentType === "online") {
+        if (bookingPaymentMethod === "online") {
           const paymentRes = await api.post("/payment/initialize", {
             // sadece randevu id sini gönderiyorum iyziconun istedği service bilgilerini backendde db den bu idye göre çekcem
             appointmentId: newAppointmentId,
@@ -154,9 +157,9 @@ export default function SummaryScreen({ navigation }) {
           <TouchableOpacity
             style={[
               styles.paymentCard,
-              paymentType === "online" && styles.selectedPaymentCard,
+              bookingPaymentMethod === "online" && styles.selectedPaymentCard,
             ]}
-            onPress={() => setPaymentType("online")}
+            onPress={() => setBookingPaymentMethod("online")}
             activeOpacity={0.8}
           >
             <View style={styles.paymentHeader}>
@@ -164,7 +167,7 @@ export default function SummaryScreen({ navigation }) {
               <View
                 style={[
                   styles.radioCircle,
-                  paymentType === "online" && styles.radioSelected,
+                  bookingPaymentMethod === "online" && styles.radioSelected,
                 ]}
               />
             </View>
@@ -176,9 +179,9 @@ export default function SummaryScreen({ navigation }) {
           <TouchableOpacity
             style={[
               styles.paymentCard,
-              paymentType === "at_salon" && styles.selectedPaymentCard,
+              bookingPaymentMethod === "at_salon" && styles.selectedPaymentCard,
             ]}
-            onPress={() => setPaymentType("at_salon")}
+            onPress={() => setBookingPaymentMethod("at_salon")}
             activeOpacity={0.8}
           >
             <View style={styles.paymentHeader}>
@@ -186,7 +189,7 @@ export default function SummaryScreen({ navigation }) {
               <View
                 style={[
                   styles.radioCircle,
-                  paymentType === "at_salon" && styles.radioSelected,
+                  bookingPaymentMethod === "at_salon" && styles.radioSelected,
                 ]}
               />
             </View>
@@ -227,7 +230,9 @@ export default function SummaryScreen({ navigation }) {
             </View>
           ) : (
             <Text style={styles.confirmButtonText}>
-              {paymentType === "online" ? "Ödemeye Geç" : "Randevuyu Onayla"}
+              {bookingPaymentMethod === "online"
+                ? "Ödemeye Geç"
+                : "Randevuyu Onayla"}
             </Text>
           )}
         </TouchableOpacity>

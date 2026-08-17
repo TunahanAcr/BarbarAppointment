@@ -49,6 +49,7 @@ export default function AppointmentsScreen({ navigation }) {
     refetch,
     handleAccept,
     handleCancel,
+    handleCancelAndRefund,
     invalidateDashboard,
     isLoading,
     isFetching,
@@ -148,6 +149,7 @@ export default function AppointmentsScreen({ navigation }) {
                 item={item}
                 onCancel={handleCancel}
                 onAccept={handleAccept}
+                onCancelAndRefund={handleCancelAndRefund}
                 onCheckout={(id) =>
                   navigation.navigate("Checkout", { appointmentId: id })
                 }

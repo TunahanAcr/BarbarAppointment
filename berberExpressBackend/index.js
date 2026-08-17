@@ -14,6 +14,7 @@ const errorHandler = require("./middleware/errorHandler");
 //Middleware
 app.use(cors()); //Şimdilik her isteğe izin ver
 app.use(express.json()); //Gelen string verileri json olarak oku
+app.use(express.urlencoded({ extended: true })); // Iyzico'nun form POST'u için ŞART
 
 //MONGODB BAĞLANTISI
 mongoose

@@ -78,7 +78,10 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     throw new CustomError(`Veri Hatası: ${errorMessages.join(", ")}`, 400);
   }
 
-  const { barberName, date, services, paymentType } = req.body;
+  const { barberName, date, services, bookingPaymentMethod } = req.body;
+
+  const initialStatus =
+    bookingPaymentMethod === "online" ? "approved" : "pending";
 
   //Aynı berber, aynı gün, aynı saatte randevu var mı kontrol et
   const existingAppointment = await Appointment.findOne({
@@ -106,16 +109,16 @@ exports.createAppointment = asyncHandler(async (req, res) => {
 
   const newAppointment = new Appointment({
     barberId,
-    userId: req.user.id, //Token
-    userName: req.user.name,
     barberName,
     date,
     time,
+    fullDate,
     services,
     totalPrice, // İlk baştaki randevu tutarı ekstralar falan yok
-    fullDate,
-    status: "pending",
-    paymentType,
+    userName: req.user.name,
+    userId: req.user.id, //Token
+    status: initialStatus,
+    bookingPaymentMethod,
     checkoutDetails: {
       originalTotal: totalPrice,
       finalTotal: totalPrice, // Başlangıçta ekstra durumu olmayacağı için

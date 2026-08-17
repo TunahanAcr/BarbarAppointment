@@ -7,8 +7,6 @@ exports.initializePayment = asyncHandler(async (req, res) => {
   // Frontendden gelen verileri alıyoruz
   const { appointmentId } = req.body;
 
-  console.log("RANDEVU ID", appointmentId);
-
   const appointment =
     await Appointment.findById(appointmentId).populate("userId");
 
@@ -23,7 +21,7 @@ exports.initializePayment = asyncHandler(async (req, res) => {
     name: service.name,
     category1: "Berber Hizmetleri",
     itemType: Iyzipay.BASKET_ITEM_TYPE.VIRTUAL,
-    price: appointment.totalPrice.toString(), // Backend'in kendi hesapladığı, veritabanına yazdığı GÜVENLİ fiyat!
+    price: service.price.toString(), // Appointment içindeki service arrayinden al
   }));
 
   const nameParts = user.name.split(" ");
@@ -47,10 +45,10 @@ exports.initializePayment = asyncHandler(async (req, res) => {
     price: appointment.totalPrice,
     paidPrice: appointment.totalPrice, // İndirim falan varsa müşteriden çekilecek tutar
     currency: Iyzipay.CURRENCY.TRY,
-    basketId: "B" + appointmentId,
+    basketId: appointmentId,
     paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
 
-    // Müşteri parayı ödediğinde iyziconun bildireceği adres
+    // Müşteri parayı ödediğinde iyziconun backende bildireceği adres
     callbackUrl:
       "https://thinner-stifle-unvarying.ngrok-free.dev/api/payment/callback",
 
@@ -93,6 +91,7 @@ exports.initializePayment = asyncHandler(async (req, res) => {
     basketItems: iyzicoBasketItems,
   };
   const result = await new Promise((resolve, reject) => {
+    // Hazır fonksiyon
     iyzipay.checkoutFormInitialize.create(request, (err, res) => {
       if (err) return reject(err); // Hata varsa asyncHandler'a fırlat
       resolve(res); // Başarılıysa datayı al
@@ -102,25 +101,122 @@ exports.initializePayment = asyncHandler(async (req, res) => {
   res.status(200).json(result);
 });
 
-exports.paymentCallback = asyncHandler(async (req, res) => {
-  // Iyzico ödeme formunu dolduran müşteriyi buraya POST isteğiyle yönlendirir
+// Iyzico ödeme bittiğinde otomatik olarak buraya POST isteği atar
+exports.paymentCallback = asyncHandler(async (req, res, next) => {
+  console.log("Ödeme bitti iyzico istek attı");
+
   const { token } = req.body;
 
   if (!token) {
-    return res.status(400).send("Token alınamadı!");
+    return next(new CustomError("Iyzico'dan token alınamadı!", 400));
   }
 
-  console.log("IYZICO'DAN GELEN TOKEN:", token);
-  // İleride bu token ile veritabanındaki randevuyu "Ödendi" yapacağız!
+  // 1. ADIM: Iyzico'ya gidip "Bu token'ın sahibi gerçekten parayı ödedi mi?" diye soruyoruz
+  const request = {
+    locale: Iyzipay.LOCALE.TR,
+    token: token,
+  };
 
-  // WebView'ın kapanması ve uygulamanın bunu anlaması için ekrana basit bir HTML basıyoruz
+  const result = await new Promise((resolve, reject) => {
+    // checkoutForm.retrieve metodu ödemenin nihai sonucunu getirir
+    iyzipay.checkoutForm.retrieve(request, (err, response) => {
+      if (err) return reject(err);
+      resolve(response);
+    });
+  });
+
+  // 2. ADIM: Eğer ödeme cidden başarıyla çekildiyse veritabanını güncelle
+  if (result.paymentStatus === "SUCCESS") {
+    // Iyzico'ya ödemeyi başlatırken verdiğimiz sepet/randevu ID'sini geri alıyoruz
+    const appointmentId = result.basketId;
+    const iyzicoPaymentId = result.paymentId;
+
+    if (appointmentId) {
+      // Randevuyu bul ve durumunu "Onaylandı/Ödendi" olarak değiştir
+      await Appointment.findByIdAndUpdate(appointmentId, {
+        status: "approved",
+        paymentType: "online",
+        onlinePaidAmount: Number(result.paidPrice),
+        iyzicoPaymentId: iyzicoPaymentId, // İade işlemleri için bu id yi db de saklamamız gerek
+      });
+
+      console.log(
+        `✅ ${appointmentId} ID'li randevu başarıyla ödendi ve veritabanına işlendi!`,
+      );
+    }
+  } else {
+    console.log("❌ Ödeme başarısız veya reddedildi:", result.errorMessage);
+  }
+
+  // 3. ADIM: React Native'deki WebView (Ajanımız) bu sayfayı gördüğü an ekranı kapatacak
   res.status(200).send(`
-        
-        
-        Ödeme Başarılı
-        
-            Ödeme işleniyor... Lütfen bekleyin.
-        
-        
+        <!DOCTYPE html>
+        <html lang="tr">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Ödeme İşleniyor</title>
+        </head>
+        <body style="display:flex; justify-content:center; align-items:center; height:100vh; background-color:#f0f7fc; font-family:sans-serif;">
+            <h2 style="color:#2980b9;">Ödeme tamamlandı, uygulamaya yönlendiriliyorsunuz... Lütfen bekleyin.</h2>
+           <script>
+                // Backend'den React Native'e ödeme durumunu gönderiyoruz
+                window.ReactNativeWebView.postMessage("${result.paymentStatus}");
+            </script>
+        </body>
+        </html>
     `);
+});
+
+exports.refundInternal = asyncHandler(async (req, res, next) => {
+  console.log("Nodejs iade isteği apisi tetiklendi");
+  const { appointmentId } = req.params;
+
+  console.log("Paramstantan appointmentId alındı:", appointmentId);
+
+  const appointment = await Appointment.findById(appointmentId);
+
+  console.log("İd ye göre randevu bulundu:", appointment);
+
+  if (!appointment) {
+    return res.status(404).json({
+      success: false,
+      message: "Para iadesi yapmak istediğinz randevu bulunamadı",
+    });
+  }
+
+  console.log("İf bloğuna girmedi");
+
+  // Iyzico iptal isteği
+  const request = {
+    locale: Iyzipay.LOCALE.TR,
+    conversationId: appointmentId,
+    paymentId: appointment.iyzicoPaymentId, // Ödeme anında db ye kaydettiğimiz id
+    ip: "85.34.78.112",
+  };
+
+  iyzipay.cancel.create(request, async (err, result) => {
+    if (err) {
+      console.log("İyzicodan başarısız yanıt döndü  hata döndük");
+
+      return res.status(500).json({ success: false, error: err });
+    }
+
+    console.log("İyzico ne döndü:", result);
+
+    if (result.status === "success") {
+      console.log("İyzicodan başarılı yanıt döndü db işlemi yapılıyor");
+      // Para iade edildi db yi güncelle
+      appointment.status = "cancelled";
+      await appointment.save();
+
+      return res
+        .status(200)
+        .json({ success: true, message: "Para iadesi başarılı" });
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: result.errorMessage });
+    }
+  });
 });

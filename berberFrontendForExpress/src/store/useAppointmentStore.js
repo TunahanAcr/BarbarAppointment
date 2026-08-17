@@ -9,11 +9,12 @@ export const useAppointmentStore = create((set, get) => ({
   totalPrice: 0,
   cartBarber: null,
   fullDate: null,
-  paymentType: "online",
+  bookingPaymentMethod: "online",
 
   // Setter Fonksiyonları
 
-  setPaymentType: (paymentType) => set({ paymentType: paymentType }),
+  setBookingPaymentMethod: (bookingPaymentMethod) =>
+    set({ bookingPaymentMethod: bookingPaymentMethod }),
 
   // Basit setter fonksiyonları
   //setBarber: (gelenVeri) => set({ barber: gelenVeri }) şeklinde
