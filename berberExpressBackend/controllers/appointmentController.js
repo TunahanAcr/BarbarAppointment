@@ -135,7 +135,7 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     .json({ message: "Randevu Başarıyla Oluşturuldu", data: newAppointment });
 });
 
-//Kullancının randevularını getir
+//Kullancının bütün randevularını getir
 exports.getMyAppointments = asyncHandler(async (req, res) => {
   const userId = req.user.id; //Giriş yapanın token içindeki id si
 
@@ -197,4 +197,22 @@ exports.cancelAppointment = asyncHandler(async (req, res) => {
   }
 
   res.json({ message: "Randevu iptal edildi", data: updatedAppointment });
+});
+
+exports.getAppointmentById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const appointment = Appointment.findById(id);
+
+  if (!appointment) {
+    return res
+      .status(404)
+      .json({ success: false, message: "Aradığınız randebu bulunamdı" });
+  }
+
+  if (appointment.userId.toString() !== req.user.id.toString()) {
+    return res.status(403).json({ success: false, message: "Yetkisiz erişim" });
+  }
+
+  res.status(200).json(appointment);
 });

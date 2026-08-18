@@ -82,7 +82,7 @@ export default function App({ navigation }) {
             // Bu yüzden sadece en başta büyük yükleniyor onun dışında bu ufak pullrefresh butonu
             refreshing={isFetching && !isLoading}
             onRefresh={() => refetch()}
-            tintColor="#C9A24B" // iOS spinner rengi — eksik olan buydu
+            tintColor={Colors.primary} // iOS spinner rengi
             colors={[Colors.primary]} // Android spinner rengi
           />
         }
@@ -117,13 +117,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
     paddingHorizontal: 20,
-    paddingTop: 10,
   },
 
   // 📈 Başlık ve Özet Alanı
   headerSection: {
     marginBottom: 26,
-    marginTop: 10,
+    marginTop: 6, // SafeAreaView'in verdiği boşluğa küçük bir nefes payı, eskisi gibi ayrı bir "10" değil
   },
   welcomeText: {
     fontSize: 15,
@@ -179,108 +178,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
 
-  // 🗓️ Randevu Kartı: Profesyonel Liste
-  appointmentCard: {
-    backgroundColor: Colors.surface,
-    padding: 14,
-    borderRadius: 18,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    borderLeftWidth: 4,
-  },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: Colors.surfaceElevated,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  avatarText: {
-    color: Colors.primary,
-    fontWeight: "800",
-    fontSize: 14,
-  },
-  customerInfo: {
-    flex: 1,
-  },
-  customerName: {
-    color: Colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 20,
-  },
-  statusDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    marginRight: 5,
-  },
-  statusText: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  timeBlock: {
-    alignItems: "flex-end",
-    marginLeft: 8,
-  },
-  timeText: {
-    color: Colors.text,
-    fontWeight: "800",
-    fontSize: 15,
-  },
-  priceText: {
-    color: Colors.textMuted,
-    fontSize: 12,
-    marginTop: 4,
-    fontWeight: "600",
-  },
-
-  // ✅ Aksiyon Butonları (Kazanç Odaklı)
-  actionButtons: {
-    flexDirection: "row",
-    marginLeft: 10,
-    gap: 6,
-  },
-  confirmButton: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 9,
-    paddingHorizontal: 13,
-    borderRadius: 10,
-    justifyContent: "center",
-  },
-  cancelButton: {
-    backgroundColor: Colors.errorMuted,
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.error,
-  },
-  buttonText: {
-    color: Colors.background,
-    fontWeight: "800",
-    fontSize: 12,
-  },
-  cancelIcon: {
-    color: Colors.error,
-    fontWeight: "800",
-    fontSize: 13,
-  },
-
-  // ⭘ Boş Durum
   emptyContainer: {
     flex: 1,
     justifyContent: "center",

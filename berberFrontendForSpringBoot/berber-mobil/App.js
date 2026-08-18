@@ -18,6 +18,7 @@ import { Colors } from "./src/constants/colors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { setupInterceptors } from "./src/api";
 
 // 1. ADIM: QueryClient oluşturuyoruz
 const queryClient = new QueryClient();
@@ -129,6 +130,13 @@ function RootNavigation() {
 
 // 2. ADIM: Ana App fonksiyonunda sadece sarmalama yapıyoruz
 export default function App() {
+  // logoutu al contexten aldık
+  const { logout } = useContext(AuthContext);
+
+  // Uygulama çalıştığında interceptora gönderdik
+  useEffect(() => {
+    setupInterceptors(logout);
+  }, [logout]);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
