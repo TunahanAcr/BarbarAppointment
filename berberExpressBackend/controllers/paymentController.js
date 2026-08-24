@@ -169,14 +169,10 @@ exports.paymentCallback = asyncHandler(async (req, res, next) => {
 });
 
 exports.refundInternal = asyncHandler(async (req, res, next) => {
-  console.log("Nodejs iade isteği apisi tetiklendi");
+  console.log("Expressten istek geldi");
   const { appointmentId } = req.params;
 
-  console.log("Paramstantan appointmentId alındı:", appointmentId);
-
   const appointment = await Appointment.findById(appointmentId);
-
-  console.log("İd ye göre randevu bulundu:", appointment);
 
   if (!appointment) {
     return res.status(404).json({
@@ -185,7 +181,21 @@ exports.refundInternal = asyncHandler(async (req, res, next) => {
     });
   }
 
-  console.log("İf bloğuna girmedi");
+  // Çift tıklamaları engellemek için
+  if (
+    appointment.status === "cancelled" ||
+    appointment.refundStatus === "processing"
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Bu işlem zaten yapılıyor veya iptal edilmiş",
+    });
+  }
+
+  // İyzicoya gitmeden önce randevunun refundstatusünü işleniyor olarak işaretledik
+  // Olaki sunucu çökerse bu işlemin yarım kaldığını bilip takip edebilicez
+  appointment.refundStatus = "processing";
+  await appointment.save();
 
   // Iyzico iptal isteği
   const request = {
@@ -196,18 +206,72 @@ exports.refundInternal = asyncHandler(async (req, res, next) => {
   };
 
   iyzipay.cancel.create(request, async (err, result) => {
-    if (err) {
+    if (err || result.status !== "success") {
       console.log("İyzicodan başarısız yanıt döndü  hata döndük");
-
-      return res.status(500).json({ success: false, error: err });
+      appointment.refundStatus = "failed";
+      await appointment.save();
+      return res.status(400).json({
+        success: false,
+        message: result?.errorMessage || "Iyzico Hatası",
+      });
     }
-
-    console.log("İyzico ne döndü:", result);
 
     if (result.status === "success") {
       console.log("İyzicodan başarılı yanıt döndü db işlemi yapılıyor");
       // Para iade edildi db yi güncelle
+      appointment.status = "cancelled"; // iptal edilmiş
+      appointment.refundStatus = "full"; // full iade
+      appointment.isActive = false; // artık aktif değil
+
+      await appointment.save();
+
+      return res
+        .status(200)
+        .json({ success: true, message: "Para iadesi başarılı" });
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: result.errorMessage });
+    }
+  });
+});
+
+exports.refundCustomer = asyncHandler(async (req, res, next) => {
+  const { appointmentId } = req.params;
+  const appointment = await Appointment.findById(appointmentId);
+
+  if (!appointment) {
+    return res.status(404).json({
+      success: false,
+      message: "İade almak istediğiniz randevu bulunamadı",
+    });
+  }
+
+  if (appointment.userId.toString() !== req.user.id.toString()) {
+    return res.status(403).json({ success: false, message: "Yetkisiz erişim" });
+  }
+
+  // İyzicoya gitmeden önce randevunun refundstatusünü işleniyor olarak işaretledik
+  // Olaki sunucu çökerse bu işlemin yarım kaldığını bilip takip edebilicez
+  appointment.refundStatus = "processing";
+  await appointment.save();
+
+  const request = {
+    locale: Iyzipay.LOCALE.TR,
+    conversationId: appointmentId,
+    paymentId: appointment.iyzicoPaymentId,
+    ip: "85.34.78.112",
+  };
+
+  iyzipay.cancel.create(request, async (err, result) => {
+    if (err) {
+      return res.status(500).json({ success: false, error: err });
+    }
+
+    if (result.status === "success") {
       appointment.status = "cancelled";
+      appointment.refundStatus = "full";
+      appointment.isActive = false;
       await appointment.save();
 
       return res

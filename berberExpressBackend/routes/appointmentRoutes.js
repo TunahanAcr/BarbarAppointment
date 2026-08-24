@@ -11,4 +11,6 @@ router.post("/availability", appointmentController.getAvailability);
 
 router.put("/cancel/:id", auth, appointmentController.cancelAppointment);
 
+router.get("/:id", auth, appointmentController.getAppointmentById);
+
 module.exports = router;

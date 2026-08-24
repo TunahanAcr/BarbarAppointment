@@ -47,7 +47,11 @@ const AppointmentSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
-
+  refundStatus: {
+    type: String,
+    enum: ["none", "processing", "full", "partial", "failed"], // Sadece bu değerleri kabul eder
+    default: "none",
+  },
   // Adisyon Kasa detayları
   checkoutDetails: {
     originalTotal: { type: "Number" }, // İlk fiyat

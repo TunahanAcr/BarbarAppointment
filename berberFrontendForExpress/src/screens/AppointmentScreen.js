@@ -10,12 +10,13 @@ import {
   RefreshControl,
   ActivityIndicator,
   Platform,
+  TouchAbleOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 
 import { Colors } from "../constants/colors";
-import api from "../../api";
-
+import { useAppointments } from "../hooks/useAppointments";
 const STATUS_META = {
   approved: {
     label: "Onaylandı",
@@ -35,86 +36,19 @@ const STATUS_META = {
 };
 
 export default function AppointmentScreen({ navigation }) {
-  const [appointments, setAppointmets] = React.useState([]);
-  const [loading, setLoading] = React.useState(true);
-  const [refreshing, setRefreshing] = React.useState(false); //Aşağı çekip yenileme
-
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-
-  //Gelecekteki randevular
-  const upcoming = appointments.filter((app) => {
-    if (!app.fullDate) return false;
-    return new Date(app.fullDate) >= now;
-  });
-
-  //Geçmiş randevular
-  const past = appointments.filter((app) => {
-    if (!app.fullDate) return false;
-    return new Date(app.fullDate) < now;
-  });
-
-  React.useEffect(() => {
-    fetchAppointments();
-
-    //Sayfaya her geri döndüğümde yüklesin diye
-    const unsubcribe = navigation.addListener("focus", () => {
-      fetchAppointments();
-    });
-    return unsubcribe;
-  }, [navigation]);
-
-  //Aşağı çekince yenileme
-  const onFresh = React.useCallback(() => {
-    setRefreshing(true);
-    fetchAppointments();
-  }, []);
-
-  const fetchAppointments = async () => {
-    try {
-      const response = await api.get("/appointments/my-appointments");
-      setAppointmets(response.data);
-      console.log(
-        "🔍 GELEN RANDEVU VERİSİ:",
-        JSON.stringify(response.data, null, 2),
-      );
-    } catch (err) {
-      console.error("Randevular Çekilemedi", err);
-    } finally {
-      //Veri geldiğinde Loading ve Refreshing işlemlerini durdurur
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  const handleCancel = async (appointmentId) => {
-    try {
-      Alert.alert(
-        "Randevu iptali",
-        "Bu randevuyu iptal etmek istediğinize emin misiniz?",
-        [
-          { text: "Vazgeç", style: "cancel" },
-          {
-            text: "Evet, İptal Et",
-            style: "destructive",
-            onPress: async () => {
-              const response = await api.put(
-                `/appointments/cancel/${appointmentId}`,
-              );
-              if (response.status === 200 || response.status === 201) {
-                alert("Randevu iptal edildi");
-                fetchAppointments(); //Yenilenmiş Liste
-              } else {
-                alert("Bir Hata oluştu");
-              }
-            },
-          },
-        ],
-      );
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const {
+    appointments,
+    upcomingAppointments,
+    pastAppointments,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+    handleCancel,
+    handleCancelAndRefund,
+    isCancelling,
+    isRefunding,
+  } = useAppointments();
 
   const renderStatus = (item) => {
     const meta = STATUS_META[item.status];
@@ -131,11 +65,19 @@ export default function AppointmentScreen({ navigation }) {
 
         {item.status === "approved" && (
           <TouchableOpacity
-            onPress={() => handleCancel(item._id)}
+            onPress={() => {
+              item.bookingPaymentMethod === "online"
+                ? handleCancelAndRefund(item._id)
+                : handleCancel(item._id);
+            }}
             style={styles.cancelButton}
             activeOpacity={0.75}
           >
-            <Text style={styles.cancelButtonText}>İptal Et</Text>
+            {item.bookingPaymentMethod === "online" ? (
+              <Text style={styles.cancelButtonText}>İptal, para iadesi al</Text>
+            ) : (
+              <Text style={styles.cancelButtonText}>İptal Et</Text>
+            )}
           </TouchableOpacity>
         )}
       </View>
@@ -150,12 +92,16 @@ export default function AppointmentScreen({ navigation }) {
         ? item.checkoutDetails.finalTotal
         : item.totalPrice;
     return (
-      <View
+      <TouchAbleOpacity
         key={item._id}
         style={[
           styles.appointmentCard,
           meta && { borderLeftColor: meta.color },
         ]}
+        onPress={navigation.navigate("AppointmentDetail", {
+          appointmentId: item.id,
+        })}
+        activeOpacity={0.7}
       >
         {/* Üst Kısım: Berber Adı ve Tarih */}
         <View style={styles.row}>
@@ -180,7 +126,7 @@ export default function AppointmentScreen({ navigation }) {
 
           {renderStatus(item)}
         </View>
-      </View>
+      </TouchAbleOpacity>
     );
   };
 
@@ -198,14 +144,14 @@ export default function AppointmentScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onFresh}
+            refreshing={isFetching && !isLoading}
+            onRefresh={() => refetch()}
             tintColor={Colors.primary}
             colors={[Colors.primary]}
           />
         }
       >
-        {loading ? (
+        {isLoading ? (
           <ActivityIndicator
             size="large"
             color={Colors.primary}
@@ -214,18 +160,18 @@ export default function AppointmentScreen({ navigation }) {
         ) : (
           <>
             <Text style={styles.sectionTitle}>Gelecek Randevular</Text>
-            {upcoming.length === 0 ? (
+            {upcomingAppointments.length === 0 ? (
               <Text style={styles.emptyText}>Gelecek randevunuz yok</Text>
             ) : (
-              upcoming.map((item) => renderAppointmentItem(item))
+              upcomingAppointments.map((item) => renderAppointmentItem(item))
             )}
 
             <View style={styles.separator} />
             <Text style={styles.sectionTitle}>Geçmiş Randevular</Text>
-            {past.length === 0 ? (
+            {pastAppointments.length === 0 ? (
               <Text style={styles.emptyText}>Geçmiş randevunuz yok</Text>
             ) : (
-              past.map((item) => renderAppointmentItem(item))
+              pastAppointments.map((item) => renderAppointmentItem(item))
             )}
           </>
         )}

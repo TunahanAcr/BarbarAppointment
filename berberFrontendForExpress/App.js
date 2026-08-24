@@ -7,6 +7,9 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
+//TanStack
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 // Ekran Bileşenlerini İçe Aktarma
 import HomeScreen from "./src/screens/HomeScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
@@ -19,6 +22,10 @@ import LoginScreen from "./src/screens/LoginScreen";
 import SuccessScreen from "./src/screens/SuccessScreen";
 import BarberProfileScreen from "./src/screens/BarberProfileScreen";
 import PaymentScreen from "./src/screens/PaymentScreen";
+import AppointmentDetailScreen from "./src/screens/AppointmentDetailScreen";
+
+// queryClienti oluşturuyoruz
+const queryClient = new QueryClient();
 
 // Navigasyon Yığını Oluşturma
 const Stack = createNativeStackNavigator();
@@ -70,8 +77,7 @@ function MainTabs() {
   );
 }
 
-// Ana Uygulama Bileşeni
-export default function App() {
+function RootNavigation() {
   return (
     // SafeAreaProvider telefona göre gerekli hesaplamaları yapar çentiğini vs. bu bilgileri sağlar
     <SafeAreaProvider>
@@ -90,6 +96,11 @@ export default function App() {
           {/* Diğer Sayfalar */}
           <Stack.Screen name="BarberProfile" component={BarberProfileScreen} />
 
+          <Stack.Screen
+            name="AppointmentDetail"
+            component={AppointmentDetailScreen}
+          />
+
           <Stack.Screen name="Detail" component={DetailScreen} />
 
           <Stack.Screen name="Service" component={ServiceScreen} />
@@ -103,5 +114,14 @@ export default function App() {
       </NavigationContainer>
       {/* SafeAreaView çentik ve yuvarlak köşeleri hesaba katarak içeriği güvenli bir alanda tutar */}
     </SafeAreaProvider>
+  );
+}
+
+// Ana Uygulama Bileşeni
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RootNavigation />
+    </QueryClientProvider>
   );
 }
