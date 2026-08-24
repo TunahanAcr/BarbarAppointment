@@ -28,7 +28,7 @@ public record AppointmentModel(
         ObjectId userId,      // DB'de ObjectId ama String olarak okunabilir
         String status,
         String bookingPaymentMethod,
-        Double onlinePaidAmount,
+        Integer onlinePaidAmount,
         CheckoutDetails checkoutDetails,
         Boolean isActive,
         java.time.Instant createdAt

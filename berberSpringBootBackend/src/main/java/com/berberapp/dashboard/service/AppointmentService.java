@@ -22,9 +22,12 @@ import java.util.List;
 @Service
 public class AppointmentService { // Burda class tanımladık çünkü kendi business logic imizi yazıyoruz
     private final AppointmentRepository appointmentRepository;
+    private final RestTemplate restTemplate;
 
-    public AppointmentService(AppointmentRepository repository) {
+   // Spring hafızasındaki timeout ayarlı rest objesini buraya enjekte edecek
+    public AppointmentService(AppointmentRepository repository, RestTemplate restTemplate) {
         this.appointmentRepository = repository;
+        this.restTemplate = restTemplate;
     }
 
     @Value("${nodejs.backend.url}")
@@ -52,7 +55,7 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
     }
 
 
-
+    // Randevu onaylama veya iptal etme
     public AppointmentModel updateAppointmentStatus(String appointmentId, String status, Boolean isActive) {
         AppointmentModel appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new RuntimeException("Randevu Bulunamadı"));
 
@@ -84,7 +87,7 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
         String startFullDate = String.format("%04d-%02d-01", year, month);
         String endFullDate = String.format("%04d-%02d-%02d", year, month, yearMonth.lengthOfMonth());
 
-        Double totalRevenue = appointmentRepository.calculateTotalRevenue(barberId, "approved", startFullDate, endFullDate);
+        Double totalRevenue = appointmentRepository.calculateTotalRevenue(barberId, "completed" , startFullDate, endFullDate);
 
         return totalRevenue != null ? totalRevenue : 0.0;
     }
@@ -167,17 +170,21 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
     // Para iadesi işlemi
     public void cancelAndRefundAppointment(String appointmentId) {
-        RestTemplate restTemplate = new RestTemplate();
 
         // Güvenlik anahtarını nodeJs e göndermek üzere headera ekliyoruz
         HttpHeaders headers = new HttpHeaders();
         headers.set("x-internal-api-key", internalApiKey);
 
+        // http isteğimizi oluşturuo headerı ekliyoruz
         HttpEntity<String> entity = new HttpEntity<>(headers);
 
         String url = nodeJsUrl + "/api/payment/refund/" + appointmentId;
 
         try {
+            // Bu url ye git
+            // Bu bir isteği olsun
+            // Giderken bu entitiyle git
+            // Nodedan dönecek cevabı bir string olarak kabul et
             ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, entity, String.class);
 
             if (!response.getStatusCode().is2xxSuccessful()) {

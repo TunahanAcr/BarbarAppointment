@@ -1,7 +1,8 @@
 package com.berberapp.dashboard.model;
 
 public record Service (
-     String name,
-     String duration,
-     String id
+        String id,
+        String name,
+        String duration,
+        Integer price
 ) {}

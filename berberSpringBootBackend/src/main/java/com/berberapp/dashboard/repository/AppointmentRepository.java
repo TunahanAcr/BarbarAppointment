@@ -55,7 +55,7 @@ public interface AppointmentRepository extends MongoRepository<AppointmentModel,
             "{'$match': {'barberId': ObjectId(?0), 'status': ?1, 'fullDate': {$gte: ?2, $lte: ?3} }}",
             // id null demek hiçbir şeye göre gruplama
             // totalrevenue ismini biz verdik bu match olan randevuların fiyatını toplayıp dön bize diyoruz
-            "{'$group':  {'_id': null, 'totalRevenue': {$sum: '$totalPrice'}}}"
+            "{'$group':  {'_id': null, 'totalRevenue': {$sum: '$checkoutDetails.finalTotal'}}}"
     })
     Double calculateTotalRevenue(String barberId, String status, String startFullDate, String endFullDate);
 }

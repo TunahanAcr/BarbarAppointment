@@ -114,7 +114,6 @@ public class AppointmentController {
     }
 
 
-
     // O günkü kazanılan miktar ve kazanılması beklenen miktar
     @GetMapping("/barber/{barberId}/price")
     public  ResponseEntity<Double> getPrices(@PathVariable String barberId, @RequestParam String status, @RequestParam String fullDate) {
