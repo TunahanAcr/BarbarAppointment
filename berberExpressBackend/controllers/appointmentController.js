@@ -202,13 +202,18 @@ exports.cancelAppointment = asyncHandler(async (req, res) => {
 exports.getAppointmentById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const appointment = Appointment.findById(id);
+  console.log("Id geldi:", id);
+
+  console.log("Randevu aranıyor");
+  const appointment = await Appointment.findById(id);
 
   if (!appointment) {
     return res
       .status(404)
       .json({ success: false, message: "Aradığınız randebu bulunamdı" });
   }
+
+  console.log("Randevu bulundu:", appointment);
 
   if (appointment.userId.toString() !== req.user.id.toString()) {
     return res.status(403).json({ success: false, message: "Yetkisiz erişim" });

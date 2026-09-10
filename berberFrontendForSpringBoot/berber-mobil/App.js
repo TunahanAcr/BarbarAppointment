@@ -12,6 +12,7 @@ import AppointmentsScreen from "./src/screens/AppointmentsScreen";
 import FinanceScreen from "./src/screens/FinanceScreen";
 import AdminPanelScreen from "./src/screens/AdminPanelScreen";
 import CheckoutScreen from "./src/screens/CheckoutScreen";
+import StaffManagementScreen from "./src/screens/StaffManagementScreen";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { Ionicons } from "@expo/vector-icons"; // İkonlar için
 import { Colors } from "./src/constants/colors";
@@ -115,6 +116,11 @@ function RootNavigation() {
             <>
               <Stack.Screen name="MainTabs" component={MainTabNavigator} />
               <Stack.Screen name="Checkout" component={CheckoutScreen} />
+              <Stack.Screen
+                name="StaffManagement"
+                component={StaffManagementScreen}
+                options={{ title: "Çalışan Yönetimi", headerBackTitle: "Geri" }}
+              />
             </>
           )
         ) : (

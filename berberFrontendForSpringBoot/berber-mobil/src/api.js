@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 //Base URL
 const api = axios.create({
-  baseURL: "http://192.168.0.10:8080/api",
+  baseURL: "http://172.20.10.2:8080/api",
 });
 
 api.interceptors.request.use(

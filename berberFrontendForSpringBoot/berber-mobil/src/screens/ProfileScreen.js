@@ -12,7 +12,7 @@ const getInitials = (name = "") =>
     .map((part) => part[0]?.toUpperCase())
     .join("");
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   // 🗝️ Havuzdan logout fonksiyonunu ve kullanıcı bilgisini alalım
   const { logout, user } = useContext(AuthContext);
 
@@ -40,6 +40,12 @@ export default function ProfileScreen() {
       {user?.email && <Text style={styles.emailText}>{user.email}</Text>}
 
       <TouchableOpacity
+        style={styles.menuItem}
+        onPress={() => navigation.navigate("StaffManagement")}
+      >
+        <Text style={styles.menuText}>👥 Çalışan Yönetimi</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
         style={styles.logoutButton}
         activeOpacity={0.85}
         onPress={handleLogout}
@@ -58,6 +64,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     paddingHorizontal: 24,
   },
+
   avatar: {
     width: 84,
     height: 84,
@@ -69,23 +76,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary,
   },
+
   avatarText: {
     color: Colors.primary,
     fontWeight: "800",
     fontSize: 26,
   },
+
   welcomeText: {
     fontSize: 20,
     fontWeight: "800",
     color: Colors.text,
     textAlign: "center",
   },
+
   emailText: {
     fontSize: 14,
     color: Colors.textMuted,
     marginTop: 6,
     marginBottom: 30,
   },
+
   logoutButton: {
     backgroundColor: Colors.errorMuted,
     borderWidth: 1,
@@ -95,9 +106,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginTop: 24,
   },
+
   logoutText: {
     color: Colors.error,
     fontWeight: "800",
     fontSize: 16,
+  },
+
+  menuItem: {
+    marginTop: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    backgroundColor: Colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    alignItems: "center",
+  },
+
+  menuText: {
+    color: Colors.primary,
+    fontSize: 15,
+    fontWeight: "700",
   },
 });

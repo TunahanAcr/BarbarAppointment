@@ -9,11 +9,13 @@ export const fetchAppointments = async () => {
 // Id si gelen randevuyu çek
 export const fetchAppointmentById = async (appointmentId) => {
   const response = await api.get(`/appointments/${appointmentId}`);
+
   return response.data;
 };
 
 // Id si gelen randevuyu sadece iptal et online ödeme yapılmamış
-export const cancelAppointemnt = async (appointmentId) => {
+export const cancelAppointment = async (appointmentId) => {
+  console.log("İptal fonksiyonu çalıştı");
   const response = await api.put(`/appointments/cancel/${appointmentId}`);
   return response.data;
 };
