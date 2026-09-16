@@ -2,10 +2,14 @@
 
 const express = require("express");
 const router = express.Router();
-const barberController = require("../controllers/barberController");
+const {
+  getNearbyBarbers,
+  getAllBarbers,
+  getBarberById,
+} = require("../controllers/barberController");
 
-router.get("/nearby", barberController.getNearbyBarbers);
-router.get("/", barberController.getAllBarbers);
-router.get("/:barberId", barberController.getBarberById);
+router.get("/nearby", getNearbyBarbers);
+router.get("/", getAllBarbers);
+router.get("/:barberId", getBarberById);
 
 module.exports = router;

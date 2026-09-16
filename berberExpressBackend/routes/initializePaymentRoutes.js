@@ -4,8 +4,6 @@ const paymentController = require("../controllers/paymentController");
 const { protectInternal } = require("../middleware/protectInternal");
 const auth = require("../middleware/auth");
 
-router.post("/initialize", paymentController.initializePayment);
-
 // İyziconun istek atacağı api
 router.post("/callback", paymentController.paymentCallback);
 

@@ -90,9 +90,16 @@ export default function AppointmentDetailScreen() {
       >
         {/* Berber Bilgileri */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Berber</Text>
+          <Text style={styles.sectionTitle}>İşletme</Text>
           <View style={styles.card}>
             <Text style={styles.barberName}>{appointment.barberName}</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Berber</Text>
+          <View style={styles.card}>
+            <Text style={styles.barberName}>{appointment.staffName}</Text>
           </View>
         </View>
 

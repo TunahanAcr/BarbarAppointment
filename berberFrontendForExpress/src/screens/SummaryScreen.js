@@ -18,6 +18,7 @@ export default function SummaryScreen({ navigation }) {
   // Zustanddan gelen veriyi karşılıyoruz
   const {
     barber,
+    staff,
     date,
     time,
     services,
@@ -43,11 +44,17 @@ export default function SummaryScreen({ navigation }) {
         price: service.price,
       }));
       console.log("Temiz servis:", cleanServices);
+      console.log("Randevu Detayları:", {
+        barber: barber,
+        staff: staff,
+      });
 
       //Gönderilecek Paket Backend Şemasına Uygun
       const appointmentData = {
         barberId: barber._id, //Zustand dan alınıyor
         barberName: barber.name, //Zustand dan alınıyor
+        staffId: staff?._id, //Zustand dan alınıyor
+        staffName: staff?.firstName + " " + staff?.lastName, //Zustand dan alınıyor
         date: date, //Zustand dan alınıyor
         time: time, //Zustand dan alınıyor
         services: cleanServices,
@@ -59,32 +66,15 @@ export default function SummaryScreen({ navigation }) {
       const response = await api.post("/appointments", appointmentData);
 
       //3- Sonucu Kontrol Et
-      if (response.status === 200 || response.status === 201) {
-        //Gelen hhtp kodu 200-299 arasında mı diye bakar
+      if (response.status === 201) {
+        // Backend eğer online ödemeyse paymentUrl'i de göndermeli
+        const { paymentUrl } = response.data;
 
-        // Kaydettiğimiz randevunun id sini alıyoruz iyzicoya göndermek için
-        const newAppointmentId = response.data.data._id;
-
-        console.log(response.data);
-        console.log("Gönderilen randevu ıd:", newAppointmentId);
-
-        if (bookingPaymentMethod === "online") {
-          const paymentRes = await api.post("/payment/initialize", {
-            // sadece randevu id sini gönderiyorum iyziconun istedği service bilgilerini backendde db den bu idye göre çekcem
-            appointmentId: newAppointmentId,
-          });
-
-          console.log("IYZICO CEVAP:", paymentRes.data);
-          const paymentUrl = paymentRes.data.paymentPageUrl;
-
-          if (paymentUrl) {
-            navigation.navigate("PaymentScreen", { url: paymentUrl });
-          } else {
-            throw new Error("Ödeme linki alınamadı");
-          }
+        if (bookingPaymentMethod === "online" && paymentUrl) {
+          // Direkt backend'den gelen linke git
+          navigation.navigate("PaymentScreen", { url: paymentUrl });
         } else {
-          // Salonda ödeme yapılacaksa direkt success ekranına gönder
-          // Replace yapıyorum ki desteden summary ekranını silsin geri diyip gidemesin
+          // Salonda ödeme (Nakit)
           navigation.replace("Success");
         }
       }
@@ -120,6 +110,16 @@ export default function SummaryScreen({ navigation }) {
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>{barber?.name}</Text>
           <Text style={styles.mutedText}>{barber?.address.fullAddress}</Text>
+        </View>
+
+        <Text style={styles.sectionTitle}>Berber</Text>
+        <View style={styles.summaryCard}>
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>İsim:</Text>
+            <Text style={styles.summaryValue}>
+              {staff?.firstName + " " + staff.lastName}
+            </Text>
+          </View>
         </View>
 
         {/* Tarih ve Saat */}
@@ -161,6 +161,7 @@ export default function SummaryScreen({ navigation }) {
             ]}
             onPress={() => setBookingPaymentMethod("online")}
             activeOpacity={0.8}
+            disabled={isLoading}
           >
             <View style={styles.paymentHeader}>
               <Text style={styles.paymentTitle}>💳 Online Ödeme</Text>
@@ -183,6 +184,7 @@ export default function SummaryScreen({ navigation }) {
             ]}
             onPress={() => setBookingPaymentMethod("at_salon")}
             activeOpacity={0.8}
+            disabled={isLoading}
           >
             <View style={styles.paymentHeader}>
               <Text style={styles.paymentTitle}>🏪 Salonda Ödeme</Text>

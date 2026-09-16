@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jwtDecode } from "jwt-decode";
+import { setupInterceptors } from "../src/api"; // setupInterceptors fonksiyonunu import et
 
 export const AuthContext = createContext({
   checkingAuth: true,
@@ -77,14 +78,19 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
+    console.log("LOGOUT TETİKLENDİ!"); // <-- Bu logu görüyor musun?
     try {
       await AsyncStorage.removeItem("userToken");
       setIsLoggedIn(false);
       setUser(null);
-    } catch (err) {
-      console.log("Çıkış yaparken hata oluştu");
+    } catch (error) {
+      console.error("Çıkış hatası:", error);
     }
   };
+
+  useEffect(() => {
+    setupInterceptors(logout);
+  }, []);
 
   return (
     <AuthContext.Provider

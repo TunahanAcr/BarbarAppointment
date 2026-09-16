@@ -8,6 +8,15 @@ const AppointmentSchema = new mongoose.Schema({
   },
 
   barberName: String, //Hangi Berber
+  staffId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Staff",
+    required: true,
+  },
+  staffName: {
+    type: String,
+    required: true,
+  }, //Hangi Personel
   date: String, //Hangi Gün
   time: String, //Saat Kaçta
   fullDate: String, //Tam Tarih Bilgisi

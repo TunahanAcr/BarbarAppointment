@@ -57,7 +57,6 @@ export default function AppointmentCard({
     item.status === "completed" && item.checkoutDetails?.finalTotal
       ? item.checkoutDetails.finalTotal
       : item.totalPrice;
-
   return (
     <View style={[styles.appointmentCard, { borderLeftColor: status.color }]}>
       <View style={styles.topRow}>
@@ -69,6 +68,14 @@ export default function AppointmentCard({
           <Text style={styles.customerName} numberOfLines={1}>
             {item.userName}
           </Text>
+
+          {/* YENİ EKLENEN: USTA BİLGİSİ */}
+          {item.staffName && (
+            <Text style={styles.staffNameText} numberOfLines={1}>
+              ✂️ {item.staffName}
+            </Text>
+          )}
+
           <View style={[styles.statusPill, { backgroundColor: status.bg }]}>
             <View
               style={[styles.statusDot, { backgroundColor: status.color }]}
@@ -115,10 +122,8 @@ export default function AppointmentCard({
               activeOpacity={0.75}
               style={styles.refundButton}
               onPress={() => {
-                // Eğer online ödeme yapılmışsa para iade apisine yönlendir
                 if (item.bookingPaymentMethod === "online") {
                   onCancelAndRefund(item.id);
-                  // Eğer nakit ödeme yapılmışsa normal iptal apisine yönlendir
                 } else {
                   onCancel?.(item.id);
                 }
@@ -148,28 +153,29 @@ export default function AppointmentCard({
 const styles = StyleSheet.create({
   appointmentCard: {
     backgroundColor: Colors.surface,
-    padding: 16,
-    borderRadius: 20,
-    marginBottom: 14,
+    padding: 18,
+    borderRadius: 22,
+    marginBottom: 16,
     borderLeftWidth: 4,
     elevation: 3,
     shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
   },
   topRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: Colors.surfaceElevated,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 14,
+    marginTop: 2,
   },
   avatarText: {
     color: Colors.primary,
@@ -183,21 +189,28 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: 16,
     fontWeight: "700",
-    marginBottom: 6,
+    marginBottom: 5,
+  },
+  staffNameText: {
+    fontSize: 12.5,
+    color: Colors.textMuted,
+    fontWeight: "600",
+    marginBottom: 8,
+    letterSpacing: 0.1,
   },
   statusPill: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 20,
   },
   statusDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
-    marginRight: 5,
+    marginRight: 6,
   },
   statusText: {
     fontSize: 11,
@@ -205,7 +218,8 @@ const styles = StyleSheet.create({
   },
   timeBlock: {
     alignItems: "flex-end",
-    marginLeft: 8,
+    marginLeft: 10,
+    marginTop: 2,
   },
   timeText: {
     color: Colors.text,
@@ -215,15 +229,15 @@ const styles = StyleSheet.create({
   priceText: {
     color: Colors.textMuted,
     fontSize: 12,
-    marginTop: 4,
+    marginTop: 5,
     fontWeight: "600",
   },
 
   // --- Aksiyon Satırı (ortak) ---
   actionRow: {
     flexDirection: "row",
-    marginTop: 14,
-    paddingTop: 14,
+    marginTop: 16,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
     gap: 10,
@@ -237,8 +251,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.errorMuted,
     borderWidth: 1,
     borderColor: Colors.error,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingVertical: 13,
     paddingHorizontal: 16,
   },
   cancelIcon: {
@@ -257,8 +271,8 @@ const styles = StyleSheet.create({
   confirmButton: {
     flex: 1,
     backgroundColor: Colors.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingVertical: 13,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -275,8 +289,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.errorMuted,
     borderWidth: 1,
     borderColor: Colors.error,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingVertical: 13,
     paddingHorizontal: 14,
   },
   refundButtonText: {
@@ -289,8 +303,8 @@ const styles = StyleSheet.create({
   checkoutButton: {
     flex: 1,
     backgroundColor: Colors.info,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingVertical: 13,
     alignItems: "center",
     justifyContent: "center",
   },

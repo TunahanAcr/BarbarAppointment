@@ -3,7 +3,7 @@ const Iyzipay = require("iyzipay");
 const asyncHandler = require("../middleware/asyncHandler");
 const Appointment = require("../models/Appointment");
 
-exports.initializePayment = asyncHandler(async (req, res) => {
+/* exports.initializePayment = asyncHandler(async (req, res) => {
   // Frontendden gelen verileri alıyoruz
   const { appointmentId } = req.body;
 
@@ -99,7 +99,7 @@ exports.initializePayment = asyncHandler(async (req, res) => {
   });
 
   res.status(200).json(result);
-});
+}); */
 
 // Iyzico ödeme bittiğinde otomatik olarak buraya POST isteği atar
 exports.paymentCallback = asyncHandler(async (req, res, next) => {
@@ -205,35 +205,35 @@ exports.refundInternal = asyncHandler(async (req, res, next) => {
     ip: "85.34.78.112",
   };
 
-  iyzipay.cancel.create(request, async (err, result) => {
-    if (err || result.status !== "success") {
-      console.log("İyzicodan başarısız yanıt döndü  hata döndük");
-      appointment.refundStatus = "failed";
-      await appointment.save();
-      return res.status(400).json({
-        success: false,
-        message: result?.errorMessage || "Iyzico Hatası",
-      });
-    }
-
-    if (result.status === "success") {
-      console.log("İyzicodan başarılı yanıt döndü db işlemi yapılıyor");
-      // Para iade edildi db yi güncelle
-      appointment.status = "cancelled"; // iptal edilmiş
-      appointment.refundStatus = "full"; // full iade
-      appointment.isActive = false; // artık aktif değil
-
-      await appointment.save();
-
-      return res
-        .status(200)
-        .json({ success: true, message: "Para iadesi başarılı" });
-    } else {
-      return res
-        .status(400)
-        .json({ success: false, message: result.errorMessage });
-    }
+  // 1. Iyzico'ya isteği Promise ile atıp sonucu bekliyoruz
+  const result = await new Promise((resolve, reject) => {
+    iyzipay.cancel.create(request, (err, res) => {
+      if (err) return reject(err);
+      resolve(res);
+    });
   });
+
+  // 2. Artık callback cehenneminde değiliz, ana akıştayız! (asyncHandler hataları yakalayabilir)
+  if (result.status !== "success") {
+    console.log("Iyzicodan başarısız yanıt döndü.");
+    appointment.refundStatus = "failed";
+    await appointment.save();
+
+    return res.status(400).json({
+      success: false,
+      message: result.errorMessage || "Iyzico Hatası",
+    });
+  }
+
+  // 3. Başarılı senaryo
+  console.log("Iyzicodan başarılı yanıt döndü, DB güncelleniyor.");
+  appointment.status = "cancelled";
+  appointment.refundStatus = "full";
+  appointment.isActive = false;
+
+  await appointment.save();
+
+  res.status(200).json({ success: true, message: "Para iadesi başarılı" });
 });
 
 exports.refundCustomer = asyncHandler(async (req, res, next) => {
@@ -262,25 +262,33 @@ exports.refundCustomer = asyncHandler(async (req, res, next) => {
     paymentId: appointment.iyzicoPaymentId,
     ip: "85.34.78.112",
   };
-
-  iyzipay.cancel.create(request, async (err, result) => {
-    if (err) {
-      return res.status(500).json({ success: false, error: err });
-    }
-
-    if (result.status === "success") {
-      appointment.status = "cancelled";
-      appointment.refundStatus = "full";
-      appointment.isActive = false;
-      await appointment.save();
-
-      return res
-        .status(200)
-        .json({ success: true, message: "Para iadesi başarılı" });
-    } else {
-      return res
-        .status(400)
-        .json({ success: false, message: result.errorMessage });
-    }
+  // 1. Iyzico'ya isteği Promise ile atıp sonucu bekliyoruz
+  const result = await new Promise((resolve, reject) => {
+    iyzipay.cancel.create(request, (err, res) => {
+      if (err) return reject(err);
+      resolve(res);
+    });
   });
+
+  // 2. Artık callback cehenneminde değiliz, ana akıştayız! (asyncHandler hataları yakalayabilir)
+  if (result.status !== "success") {
+    console.log("Iyzicodan başarısız yanıt döndü.");
+    appointment.refundStatus = "failed";
+    await appointment.save();
+
+    return res.status(400).json({
+      success: false,
+      message: result.errorMessage || "Iyzico Hatası",
+    });
+  }
+
+  // 3. Başarılı senaryo
+  console.log("Iyzicodan başarılı yanıt döndü, DB güncelleniyor.");
+  appointment.status = "cancelled";
+  appointment.refundStatus = "full";
+  appointment.isActive = false;
+
+  await appointment.save();
+
+  res.status(200).json({ success: true, message: "Para iadesi başarılı" });
 });

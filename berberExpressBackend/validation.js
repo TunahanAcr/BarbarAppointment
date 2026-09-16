@@ -45,6 +45,10 @@ const appointmentSchema = Joi.object({
     "stirng.empty": "Berber adı boş bırakılamaz",
     "any.required": "Berber adı zorunludur",
   }),
+  staffId: Joi.string().required(),
+  staffName: Joi.string().min(3).max(50).required().messages({
+    "any.required": "Personel adı zorunludur",
+  }),
   date: Joi.string().required(),
   time: Joi.string()
     .pattern(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/)

@@ -10,6 +10,7 @@ const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
 const initializePaymentRoutes = require("./routes/initializePaymentRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const staffRoutes = require("./routes/staffRoute");
 
 //Middleware
 app.use(cors()); //Şimdilik her isteğe izin ver
@@ -31,6 +32,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use("/api/payment", initializePaymentRoutes);
+
+app.use("/api/staffs", staffRoutes);
 
 //Hata yakalama middleware'i
 // asynchandler hata yakalarsa nextin içine yazar expresste normalde middlewareler 3 parametre alır 4 olunca express direkt 4 parametreli middleware'i hata yakalama middleware'i olarak algılar ve buraya düşer
