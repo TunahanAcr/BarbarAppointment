@@ -12,6 +12,7 @@ import AppointmentsScreen from "./src/screens/AppointmentsScreen";
 import FinanceScreen from "./src/screens/FinanceScreen";
 import AdminPanelScreen from "./src/screens/AdminPanelScreen";
 import CheckoutScreen from "./src/screens/CheckoutScreen";
+import StaffManagementScreen from "./src/screens/StaffManagementScreen";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { Ionicons } from "@expo/vector-icons"; // İkonlar için
 import { Colors } from "./src/constants/colors";
@@ -21,7 +22,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setupInterceptors } from "./src/api";
 
 // 1. ADIM: QueryClient oluşturuyoruz
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // 🔥 Eğer hata 401 veya 403 ise ASLA tekrar deneme (retry: false)
+      retry: (failureCount, error) => {
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          return false;
+        }
+        return failureCount < 2; // Diğer hatalar için en fazla 2 kere daha dene
+      },
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -115,6 +129,11 @@ function RootNavigation() {
             <>
               <Stack.Screen name="MainTabs" component={MainTabNavigator} />
               <Stack.Screen name="Checkout" component={CheckoutScreen} />
+              <Stack.Screen
+                name="StaffManagement"
+                component={StaffManagementScreen}
+                options={{ title: "Çalışan Yönetimi", headerBackTitle: "Geri" }}
+              />
             </>
           )
         ) : (
@@ -130,13 +149,6 @@ function RootNavigation() {
 
 // 2. ADIM: Ana App fonksiyonunda sadece sarmalama yapıyoruz
 export default function App() {
-  // logoutu al contexten aldık
-  const { logout } = useContext(AuthContext);
-
-  // Uygulama çalıştığında interceptora gönderdik
-  useEffect(() => {
-    setupInterceptors(logout);
-  }, [logout]);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

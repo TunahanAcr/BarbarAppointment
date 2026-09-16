@@ -24,10 +24,20 @@ api.interceptors.request.use(
   },
 );
 
+// Dışarıda tuttuğumuz hafıza değişkenleri
+let isLoggingOut = false;
+let myInterceptor = null; // Klonları temizlemek için takip değişkenimiz
+
 export const setupInterceptors = (logout) => {
-  api.interceptors.response.use(
+  // 🔥 1. ADIM: EĞER İÇERİDE ESKİ BİR INTERCEPTOR VARSA ONU SİL (KLON TEMİZLİĞİ)
+  if (myInterceptor !== null) {
+    api.interceptors.response.eject(myInterceptor);
+  }
+
+  // 🔥 2. ADIM: TERTEMİZ YENİ INTERCEPTOR'I KUR VE DEĞİŞKENE ATA
+  myInterceptor = api.interceptors.response.use(
     (response) => {
-      return response; // Responseta hata yoksa  elleme
+      return response; // Responseta hata yoksa elleme
     },
     (error) => {
       // Backendden response var ama error responseu
@@ -37,18 +47,24 @@ export const setupInterceptors = (logout) => {
         const status = error.response.status; // Backendden gelen hata kodu
         const data = error.response.data; // Backendden gelen error mesajı
 
-        if (status === 400) {
+        if ((status === 401 || status === 403) && !isLoggingOut) {
+          isLoggingOut = true; // Kilidi kapat ki diğer hatalar tetiklemesin
+
+          Alert.alert("Oturum kapandı", "Lütfen tekrar giriş yapın.");
+          if (logout) {
+            logout();
+          }
+
+          // Kilidi 2 saniye sonra tekrar aç (Sonsuza kadar kilitli kalmaması için)
+          setTimeout(() => {
+            isLoggingOut = false;
+          }, 2000);
+        } else if (status === 400) {
           if (typeof data === "object") {
             const errorMesages = Object.values(data).join("\n");
             Alert.alert("Eksik veya hatalı bilgi", errorMesages);
           } else {
             Alert.alert("Hata", data || "Geçersiz bir işlem yaptınız ");
-          }
-        } else if (status === 401 || status === 403) {
-          Alert.alert("Oturum süresi doldu tekrar giriş yapın");
-          // Authcontexten gelen logout fonksiyonunu tetikledik
-          if (logout) {
-            logout();
           }
         } else if (status === 404) {
           Alert.alert("Aradığınız sayfa veya veri bulunamadı");
@@ -57,7 +73,7 @@ export const setupInterceptors = (logout) => {
         }
       } else if (error.request) {
         // Buraya düştüyse backendde hiç ulaşılamamıştır
-        Alert.alert("Bağlantı hatası sunucuya ulaşılamıyor");
+        Alert.alert("Bağlantı hatası, sunucuya ulaşılamıyor");
       } else {
         Alert.alert("Yazılımsal bir hata", error.message);
       }

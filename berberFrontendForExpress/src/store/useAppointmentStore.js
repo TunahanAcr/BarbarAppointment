@@ -3,6 +3,7 @@ import { create } from "zustand";
 export const useAppointmentStore = create((set, get) => ({
   //Randevu ile ilgili state'ler
   barber: null,
+  staff: null,
   date: null,
   time: null,
   services: [],
@@ -19,6 +20,8 @@ export const useAppointmentStore = create((set, get) => ({
   // Basit setter fonksiyonları
   //setBarber: (gelenVeri) => set({ barber: gelenVeri }) şeklinde
   setBarber: (barber) => set({ barber: barber }),
+
+  setStaff: (staff) => set({ staff: staff }),
 
   setDateTime: (date, time, fullDate) =>
     set({ date: date, time: time, fullDate: fullDate }),
@@ -52,6 +55,7 @@ export const useAppointmentStore = create((set, get) => ({
   clearAppointment: () =>
     set({
       barber: null,
+      staff: null,
       date: null,
       time: null,
       services: [],

@@ -10,7 +10,6 @@ import {
   RefreshControl,
   ActivityIndicator,
   Platform,
-  TouchAbleOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -92,15 +91,17 @@ export default function AppointmentScreen({ navigation }) {
         ? item.checkoutDetails.finalTotal
         : item.totalPrice;
     return (
-      <TouchAbleOpacity
+      <TouchableOpacity
         key={item._id}
         style={[
           styles.appointmentCard,
           meta && { borderLeftColor: meta.color },
         ]}
-        onPress={navigation.navigate("AppointmentDetail", {
-          appointmentId: item.id,
-        })}
+        onPress={() =>
+          navigation.navigate("AppointmentDetail", {
+            appointmentId: item._id,
+          })
+        }
         activeOpacity={0.7}
       >
         {/* Üst Kısım: Berber Adı ve Tarih */}
@@ -126,7 +127,7 @@ export default function AppointmentScreen({ navigation }) {
 
           {renderStatus(item)}
         </View>
-      </TouchAbleOpacity>
+      </TouchableOpacity>
     );
   };
 

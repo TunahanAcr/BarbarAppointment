@@ -4,17 +4,32 @@ const { appointmentSchema } = require("../validation");
 const Service = require("../models/Service");
 const asyncHandler = require("../middleware/asyncHandler");
 const CustomError = require("../utils/CustomError");
+const { generateIyzicoUrl } = require("../services/paymentService");
 
 //Randevu Oluşturma
-exports.createAppointment = asyncHandler(async (req, res) => {
+exports.createAppointment = asyncHandler(async (req, res, next) => {
+  //Frontend den sadece randevu detayları
+  const { error } = appointmentSchema.validate(req.body, {
+    abortEarly: false, //Tüm hataları döndür
+  });
+
+  if (error) {
+    const errorMessages = error.details.map((detail) => detail.message);
+    throw new CustomError(`Veri Hatası: ${errorMessages.join(", ")}`, 400);
+  }
+
   const { barberId, time, fullDate } = req.body; //Frontend den gelen berberId ve saat ve tarihi alıyoruz
 
   // Lean sadece ham JSON verisi döndürür, gereksiz yükleri atar.
-  const {
-    workingHours: { open, close },
-  } = await Barber.findById(barberId).select("workingHours -_id").lean(); //Berberin çalışma saatlerini alıyoruz
+  const barber = await Barber.findById(barberId)
+    .select("workingHours -_id")
+    .lean(); //Berberin çalışma saatlerini alıyoruz
 
-  console.log("Berber Çalışma Saatleri:", open, close);
+  if (!barber) {
+    throw new CustomError("Berber bulunamadı", 404);
+  }
+
+  const { open, close } = barber.workingHours;
 
   const isShopOpen = (openTime, closeTime, selectedTime) => {
     const [openHour, openMinute] = openTime.split(":").map(Number);
@@ -46,9 +61,8 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     now.setHours(0, 0, 0, 0);
     appointmentDate.setHours(0, 0, 0, 0);
 
-    if (appointmentDate > now) {
-      return false; // Seçilen tarih geçmişteyse false döneriz
-    }
+    if (appointmentDate < now) return true; // Seçilen tarih geçmişteyse direkt hata (true) döndür
+    if (appointmentDate > now) return false; // Seçilen tarih gelecekteyse false döndür
 
     // Eğer seçilen tarih bugünün tarihi ise, saati kontrol ediyoruz
     const [selectedHour, selectedMinute] = selectedTime.split(":").map(Number);
@@ -68,17 +82,14 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     );
   }
 
-  //Frontend den sadece randevu detayları
-  const { error } = appointmentSchema.validate(req.body, {
-    abortEarly: false, //Tüm hataları döndür
-  });
-
-  if (error) {
-    const errorMessages = error.details.map((detail) => detail.message);
-    throw new CustomError(`Veri Hatası: ${errorMessages.join(", ")}`, 400);
-  }
-
-  const { barberName, date, services, bookingPaymentMethod } = req.body;
+  const {
+    barberName,
+    staffId,
+    staffName,
+    date,
+    services,
+    bookingPaymentMethod,
+  } = req.body;
 
   const initialStatus =
     bookingPaymentMethod === "online" ? "approved" : "pending";
@@ -86,6 +97,7 @@ exports.createAppointment = asyncHandler(async (req, res) => {
   //Aynı berber, aynı gün, aynı saatte randevu var mı kontrol et
   const existingAppointment = await Appointment.findOne({
     barberId: barberId,
+    staffId: staffId, // staffId ekledik, böylece aynı berberin farklı personelleri için aynı saatte randevu alınabilir
     date: date,
     time: time,
     status: { $ne: "cancelled" }, //İptal edilmiş randevuları dikkate alma
@@ -102,6 +114,13 @@ exports.createAppointment = asyncHandler(async (req, res) => {
     _id: { $in: services.map((s) => s._id) },
   });
 
+  if (servicesFromDb.length !== services.length) {
+    throw new CustomError(
+      "Üzgünüz, seçtiğiniz hizmetlerden bazıları geçersiz. Lütfen tekrar deneyin.",
+      400,
+    );
+  }
+
   const totalPrice = servicesFromDb.reduce(
     (sum, service) => sum + service.price,
     0,
@@ -110,6 +129,8 @@ exports.createAppointment = asyncHandler(async (req, res) => {
   const newAppointment = new Appointment({
     barberId,
     barberName,
+    staffId,
+    staffName,
     date,
     time,
     fullDate,
@@ -130,9 +151,30 @@ exports.createAppointment = asyncHandler(async (req, res) => {
   //DB ye kaydet
   await newAppointment.save();
 
-  res
-    .status(201)
-    .json({ message: "Randevu Başarıyla Oluşturuldu", data: newAppointment });
+  let paymentUrl = null;
+
+  if (bookingPaymentMethod === "online") {
+    try {
+      paymentUrl = await generateIyzicoUrl(
+        newAppointment,
+        req.user,
+        req.ip || "85.34.78.112",
+      );
+    } catch (error) {
+      console.error("İyzico ödeme URL'si oluşturulamadı:", error);
+      await newAppointment.deleteOne(); // Randevuyu sil, çünkü ödeme URL'si oluşturulamadı
+      throw new CustomError(
+        "Ödeme işlemi sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+        500,
+      );
+    }
+  }
+
+  res.status(201).json({
+    message: "Randevu Başarıyla Oluşturuldu",
+    data: newAppointment,
+    paymentUrl: paymentUrl,
+  });
 });
 
 //Kullancının bütün randevularını getir
@@ -152,10 +194,14 @@ exports.getMyAppointments = asyncHandler(async (req, res) => {
 
 //Belirli bir gündeki dolu saatleri getir
 exports.getAvailability = asyncHandler(async (req, res) => {
-  const { barberId, date } = req.body;
+  const { barberId, staffId, date } = req.body;
 
   // {"barberId": { "$ne": null },"date": { "$gt": "" }} tarzında bir sorgu gelirse bütün boş saatler döner ve çok fazla veri varsa sunucu çöker. Bunu engellemek için tip kontrolü yapıyoruz
-  if (typeof barberId !== "string" || typeof date !== "string") {
+  if (
+    typeof barberId !== "string" ||
+    typeof staffId !== "string" ||
+    typeof date !== "string"
+  ) {
     return res.status(400).json({ message: "Geçersiz Veri Formatı" });
   }
 
@@ -163,6 +209,7 @@ exports.getAvailability = asyncHandler(async (req, res) => {
 
   const randevular = await Appointment.find({
     barberId: barberId,
+    staffId: staffId, // Seçilen ustanın takvimi
     date: date,
     status: { $ne: "cancelled" }, //$ne not equal anlamında
   }).select("time");
@@ -202,13 +249,18 @@ exports.cancelAppointment = asyncHandler(async (req, res) => {
 exports.getAppointmentById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const appointment = Appointment.findById(id);
+  console.log("Id geldi:", id);
+
+  console.log("Randevu aranıyor");
+  const appointment = await Appointment.findById(id);
 
   if (!appointment) {
     return res
       .status(404)
       .json({ success: false, message: "Aradığınız randebu bulunamdı" });
   }
+
+  console.log("Randevu bulundu:", appointment);
 
   if (appointment.userId.toString() !== req.user.id.toString()) {
     return res.status(403).json({ success: false, message: "Yetkisiz erişim" });

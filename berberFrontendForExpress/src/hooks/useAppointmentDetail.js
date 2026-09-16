@@ -19,7 +19,7 @@ export const useAppointmentDetail = (appointmentId) => {
     error,
   } = useQuery({
     queryKey: ["appointmentDetail", appointmentId],
-    queryFn: fetchAppointmentById(appointmentId),
+    queryFn: () => fetchAppointmentById(appointmentId),
     enabled: !!appointmentId, // appointmentId yoksa fonksonu tetikleme
   });
 
@@ -44,6 +44,21 @@ export const useAppointmentDetail = (appointmentId) => {
     },
   });
 
+  const handleCancel = (appointmentId) => {
+    Alert.alert(
+      "Randevu iptali",
+      "Bu randevuyu iptal etmek istediğinize emin misiniz?",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Evet, İptal Et",
+          style: "destructive",
+          onPress: () => cancelMutation.mutate(appointmentId),
+        },
+      ],
+    );
+  };
+
   const cancelWithRefundMutation = useMutation({
     mutationFn: cancelAndRefundAppointemnt,
     onSuccess: () => {
@@ -65,6 +80,24 @@ export const useAppointmentDetail = (appointmentId) => {
       );
     },
   });
+
+  const handleCancelWithRefundMutation = (appointmentId) => {
+    console.log("Fonksiyon çalıştı");
+
+    // Alert'in etrafındaki try-catch'i kaldırdık
+    Alert.alert(
+      "Randevu iptali",
+      "Bu randevuyu iptal edip iade almak istediğinize emin misiniz?",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Evet, İptal Et",
+          style: "destructive",
+          onPress: () => cancelWithRefundMutation.mutate(appointmentId),
+        },
+      ],
+    );
+  };
 
   // Detaylar için ek hesaplamalar
   const getAppointmentDetails = () => {
@@ -96,8 +129,8 @@ export const useAppointmentDetail = (appointmentId) => {
     isFetching,
     error,
     refetch,
-    cancelMutation,
-    cancelWithRefundMutation,
+    handleCancel,
+    handleCancelWithRefundMutation,
     isCancelling: cancelMutation.isLoading,
     isRefunding: cancelWithRefundMutation.isLoading,
   };

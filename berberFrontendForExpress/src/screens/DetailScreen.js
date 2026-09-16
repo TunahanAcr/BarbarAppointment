@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import {
   SafeAreaView,
@@ -20,6 +21,11 @@ import getTimes from "../utils/time";
 export default function DetailScreen({ navigation }) {
   const barber = useAppointmentStore((state) => state.barber);
   const setDateTime = useAppointmentStore((state) => state.setDateTime);
+  const setStaff = useAppointmentStore((state) => state.setStaff);
+
+  const [staffList, setStaffList] = useState([]);
+  const [selectedStaff, setSelectedStaff] = useState(null);
+  const [isStaffLoading, setIsStaffLoading] = useState(true);
   // Tarih ve Saat Seçimi için State Değişkenleri
   const [days, setDays] = useState([]);
   const [times, setTimes] = useState([]);
@@ -28,6 +34,29 @@ export default function DetailScreen({ navigation }) {
 
   //Dolu saatleri tutacak
   const [bookedTimes, setBookedTimes] = useState([]);
+
+  // Staff listesi çekmek için useEffect
+  useEffect(() => {
+    const fetchStaffs = async () => {
+      try {
+        setIsStaffLoading(true);
+        const response = await api.get(`/staffs/barber/${barber._id}`);
+        setStaffList(response.data.data);
+
+        if (response.data.data.length === 0) {
+          setSelectedStaff(response.data.data[0]);
+        }
+      } catch (error) {
+        console.error("Personel Getirme Hatası:", error);
+      } finally {
+        setIsStaffLoading(false);
+      }
+    };
+
+    if (barber._id) {
+      fetchStaffs();
+    }
+  }, [barber]);
 
   useEffect(() => {
     //Gelecek 14 günü alır
@@ -54,10 +83,13 @@ export default function DetailScreen({ navigation }) {
   }, [barber]); //Sadece bir kez çalışır sotredan veri gelince çalıştırsın dependecy arraye ekledik
 
   useEffect(() => {
-    if (selectedDate !== null) {
+    if (selectedDate !== null && selectedStaff !== null) {
       chechkAvailability();
+    } else {
+      setBookedTimes([]); // Eğer tarih veya personel seçili değilse dolu saatleri temizle
     }
-  }, [selectedDate, selectedTime]); //SelectedDate veya time değiştikçe
+    setSelectedTime(null); // Tarih veya personel değiştiğinde seçili saati sıfırla
+  }, [selectedDate, selectedStaff]); //SelectedDate veya selectedStaffId veya time değiştiğinde dolu saatleri tekrar çekmek için useEffect
 
   const chechkAvailability = async () => {
     try {
@@ -70,6 +102,7 @@ export default function DetailScreen({ navigation }) {
 
       const response = await api.post("/appointments/availability", {
         barberId: barber._id,
+        staffId: selectedStaff._id,
         date: formattedDate,
       });
 
@@ -102,7 +135,7 @@ export default function DetailScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Üst başlık ve geri butonu */}
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backLink}>← Geri</Text>
@@ -111,103 +144,148 @@ export default function DetailScreen({ navigation }) {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Tarih Seçimi */}
-        <Text style={styles.sectionTitle}>Tarih Seçin</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {days.map((day) => (
-            <TouchableOpacity
-              key={day.id}
-              onPress={() => setSelectedDate(day.id)}
-              activeOpacity={0.8}
-              style={[
-                styles.dateCard,
-                selectedDate === day.id && styles.selectedCard,
-              ]}
-            >
-              <Text
+        {/* --- YENİ: USTA SEÇİMİ BÖLÜMÜ --- */}
+        <Text style={styles.sectionTitle}>Ustanızı Seçin</Text>
+        {isStaffLoading ? (
+          <ActivityIndicator
+            size="small"
+            color="#C9A24B"
+            style={{ marginVertical: 20 }}
+          />
+        ) : staffList.length === 0 ? (
+          <Text style={styles.emptyText}>
+            Bu dükkanda şu an aktif çalışan bulunmuyor.
+          </Text>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 20 }}
+          >
+            {staffList.map((staff) => (
+              <TouchableOpacity
+                key={staff._id}
+                onPress={() => setSelectedStaff(staff)}
+                activeOpacity={0.8}
                 style={[
-                  styles.dateText,
-                  selectedDate === day.id && styles.selectedText,
+                  styles.staffCard,
+                  selectedStaff?._id === staff._id && styles.selectedStaffCard,
                 ]}
               >
-                {day.day}
-              </Text>
-              <Text
-                style={[
-                  styles.dateText,
-                  selectedDate === day.id && styles.selectedText,
-                ]}
-              >
-                {day.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+                <View style={styles.staffAvatar}>
+                  <Text style={styles.staffAvatarText}>
+                    {staff.firstName.charAt(0)}
+                    {staff.lastName.charAt(0)}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.staffNameText,
+                    selectedStaff?._id === staff._id &&
+                      styles.selectedStaffText,
+                  ]}
+                >
+                  {staff.firstName}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
-        {/* Saat Seçimi */}
-        <Text style={styles.sectionTitle}>Saat Seçin</Text>
-        <View style={styles.timeContainer}>
-          {availableTimes.length === 0 ? (
-            <View style={styles.emptyTimesContainer}>
-              <View style={styles.emptyTimesIconCircle}>
-                <Text style={styles.emptyTimesIcon}>🕐</Text>
-              </View>
-              <Text style={styles.emptyTimesText}>
-                Üzgünüz, seçtiğiniz gün için müsait saat bulunmamaktadır.
-              </Text>
-            </View>
-          ) : (
-            availableTimes.map((time, index) => {
-              //1. Bu saat dolu mu?
-              const isBooked = bookedTimes.includes(time);
-              return (
+        {/* USTA SEÇİLMEDEN TAKVİMİ GÖSTERME KONTROLÜ */}
+        {selectedStaff && (
+          <View>
+            {/* Tarih Seçimi */}
+            <Text style={styles.sectionTitle}>Tarih Seçin</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {days.map((day) => (
                 <TouchableOpacity
-                  key={index}
-                  disabled={isBooked}
-                  onPress={() => setSelectedTime(time)}
+                  key={day.id}
+                  onPress={() => setSelectedDate(day.id)}
                   activeOpacity={0.8}
                   style={[
-                    styles.timeCard,
-                    selectedTime === time && styles.selectedCard,
-                    //Eğer doluysa gri ve sönük
-                    isBooked && styles.bookedCard,
+                    styles.dateCard,
+                    selectedDate === day.id && styles.selectedCard,
                   ]}
                 >
                   <Text
                     style={[
-                      styles.timeText,
-                      selectedTime === time && styles.selectedText,
-                      //Doluysa üstünü çiz
-                      isBooked && styles.bookedText,
+                      styles.dateText,
+                      selectedDate === day.id && styles.selectedText,
                     ]}
                   >
-                    {time}
+                    {day.day}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.dateText,
+                      selectedDate === day.id && styles.selectedText,
+                    ]}
+                  >
+                    {day.name}
                   </Text>
                 </TouchableOpacity>
-              );
-            })
-          )}
-        </View>
+              ))}
+            </ScrollView>
+
+            {/* Saat Seçimi */}
+            <Text style={styles.sectionTitle}>Saat Seçin</Text>
+            <View style={styles.timeContainer}>
+              {availableTimes.length === 0 ? (
+                <View style={styles.emptyTimesContainer}>
+                  <Text style={styles.emptyTimesText}>
+                    Üzgünüz, seçtiğiniz gün için müsait saat bulunmamaktadır.
+                  </Text>
+                </View>
+              ) : (
+                availableTimes.map((time, index) => {
+                  const isBooked = bookedTimes.includes(time);
+                  return (
+                    <TouchableOpacity
+                      key={index}
+                      disabled={isBooked}
+                      onPress={() => setSelectedTime(time)}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.timeCard,
+                        selectedTime === time && styles.selectedCard,
+                        isBooked && styles.bookedCard,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.timeText,
+                          selectedTime === time && styles.selectedText,
+                          isBooked && styles.bookedText,
+                        ]}
+                      >
+                        {time}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       {/* Randevu Oluştur Butonu */}
-      <View style={[styles.footer]}>
+      <View style={styles.footer}>
         <TouchableOpacity
           style={[
             styles.button,
-            // 0 indexi gelince patlamasın diye null kontrolü
-            (selectedDate === null || !selectedTime) && styles.disabledButton,
+            (!selectedStaff || selectedDate === null || !selectedTime) &&
+              styles.disabledButton,
           ]}
           activeOpacity={0.85}
-          // 0 indexi gelince patlamasın diye null kontrolü
-          disabled={selectedDate === null || !selectedTime}
+          disabled={!selectedStaff || selectedDate === null || !selectedTime}
           onPress={() => {
-            //1- ID si seçili olan gün objesini buluyoruz
             const selectedDayObject = days.find((d) => d.id === selectedDate);
-            //2- Tarih metni oluşturuyoruz
             const formattedDate = `${selectedDayObject.day} ${selectedDayObject.name}`;
 
-            //3- Zustand a tarih ve saati setliyoruz
+            // Zustand'a USTA bilgisini de kaydediyoruz
+            setStaff(selectedStaff);
             setDateTime(
               formattedDate,
               selectedTime,
@@ -373,5 +451,43 @@ const styles = StyleSheet.create({
     color: Colors.background,
     fontWeight: "800",
     fontSize: 16,
+  },
+  // Usta Kartları Stilleri
+  staffCard: {
+    alignItems: "center",
+    marginRight: 16,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    backgroundColor: "white",
+    width: 80,
+  },
+  selectedStaffCard: {
+    borderColor: "#C9A24B",
+    backgroundColor: "#FEF3C7",
+  },
+  staffAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F3F4F6",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  staffAvatarText: {
+    color: "#4B5563",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  staffNameText: {
+    fontSize: 13,
+    color: "#374151",
+    fontWeight: "500",
+  },
+  selectedStaffText: {
+    color: "#C9A24B",
+    fontWeight: "bold",
   },
 });
