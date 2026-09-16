@@ -52,9 +52,10 @@ public class JwtFilter extends OncePerRequestFilter { // Frontendden gelen her r
                 String userEmail = claims.getSubject();
                 String barberId = claims.get("barberId", String.class);
                 String role = claims.get("role", String.class);
+                String id = claims.get("id", String.class);
 
                 // Kendi custom principal objemize bilgileri doldurduk
-                CustomPrincipal userPrincipal = new CustomPrincipal(userEmail, barberId, role);
+                CustomPrincipal userPrincipal = new CustomPrincipal(id,userEmail, barberId, role);
 
 
                 List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(role));

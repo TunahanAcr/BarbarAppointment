@@ -13,8 +13,11 @@ import java.util.List;
 public interface AppointmentRepository extends MongoRepository<AppointmentModel, String> { // burda interface tanımladık çünkü db işlemleri hep aynı amelelik dolayısıyla class yerine interface tanımlayıp bırakıyoruz spring boot arkaplanda işlemleri hallediyor.
 
     List<AppointmentModel> findByBarberId(ObjectId barberId);
+    List<AppointmentModel> findByBarberIdAndStaffId(ObjectId barberId, String staffId);
     List<AppointmentModel> findByBarberIdAndStatus(ObjectId barberId, String status);
+    List<AppointmentModel> findByBarberIdAndStaffIdAndStatus(ObjectId barberId,String staffId, String status);
     List<AppointmentModel> findByBarberIdAndFullDate(ObjectId barberId, String fullDate);
+    List<AppointmentModel> findByBarberIdAndStaffIdAndFullDate(ObjectId barberId, String staffiId, String fullDate);
 
 
     /* Günlük kazanç eşittir */

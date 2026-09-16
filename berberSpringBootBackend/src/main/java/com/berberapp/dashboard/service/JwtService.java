@@ -25,9 +25,10 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secretKeyString.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String name,String email, String barberId, String role) {
+    public String generateToken(String id, String name,String email, String barberId, String role) {
         return Jwts.builder()
                 .setSubject(email) // Tokenin sahibi
+                .claim("id", id) // Veritabanındaki id bilgisi
                 .claim("name", name) // İçine gömdük
                 .claim("barberId", barberId) // İçine gömdüğümüz bilgi
                 .claim("role", role )

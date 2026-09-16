@@ -13,6 +13,4 @@ public record BarberUserModel(
         String role, // Admin yetkisi vermek için
         java.time.Instant createdAt
 ) {
-
-
 }

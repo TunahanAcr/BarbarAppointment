@@ -6,6 +6,7 @@ import com.berberapp.dashboard.model.BarberModel;
 import com.berberapp.dashboard.repository.BarberUserRepository;
 import com.berberapp.dashboard.repository.BarberRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,20 +18,21 @@ public class BarberUserService {
     @Value("${admin.code}")
     private String adminCode;
 
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder ;
     private final BarberUserRepository barberUserRepository;
     private final BarberRepository barberRepository;
     private final JwtService jwtService;
 
 
 
-    public BarberUserService(BarberUserRepository barberUserRepository, BarberRepository barberRepository, JwtService jwtService) {
+    public BarberUserService(PasswordEncoder passwordEncoder, BarberUserRepository barberUserRepository, BarberRepository barberRepository, JwtService jwtService) {
+        this.passwordEncoder = passwordEncoder;
         this.barberUserRepository = barberUserRepository;
         this.barberRepository = barberRepository;
         this.jwtService = jwtService;
     }
 
-        public BarberUserModel saveNewUser(String name, String email, String password, String barberId, String role) {
+    public BarberUserModel saveNewUser(String name, String email, String password, String barberId, String role) {
 
         String hashedPassword = passwordEncoder.encode(password);
 
@@ -51,16 +53,13 @@ public class BarberUserService {
 
             // Kullanıcı ile berberi eşleştirdik kullanıcıyı kayıt ediyoruzz
             // this yazmasakta olur ama okunabilirlik açısından iyi bu classın metodu olduğunu belirtiyor
-            BarberUserModel adminUser = this.saveNewUser(
+            return this.saveNewUser(
                     request.name(),
                     request.email(),
                     request.password(),
                     null,// adminin barberId ye ihtiyacı yok
-                    "ADMIN"
+                    "ROLE_ADMIN"
             );
-
-            return adminUser;
-
         }
 
 
@@ -89,15 +88,14 @@ public class BarberUserService {
         barberRepository.save(updatedBarber);
 
         // Kullanıcı ile berberi eşleştirdik kullanıcıyı kayıt ediyoruzz
-        BarberUserModel savedUser = this.saveNewUser(
+
+        return this.saveNewUser(
                 request.name(),
                 request.email(),
                 request.password(),
                 barber.id(), // requestte id bilgisi yok onu db den alıyoruz invite codea göre
-                "USER" // Sadece doğru admin codeunu vilen admin olabilir onun dışında herkesi user yapıyoruz
+                "ROLE_OWNER" // Sadece doğru admin codeunu vilen admin olabilir onun dışında herkesi user yapıyoruz
         );
-
-        return savedUser;
     }
 
 
@@ -113,7 +111,7 @@ public class BarberUserService {
             throw new RuntimeException("Hatalı şifre veya email");
         }
 
-        return jwtService.generateToken(user.name(), user.email(), user.barberId(), user.role());
+        return jwtService.generateToken(user.id(),user.name(), user.email(), user.barberId(), user.role());
     }
 }
 

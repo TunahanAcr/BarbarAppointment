@@ -9,6 +9,7 @@ import com.berberapp.dashboard.service.ExpensesService;
 import com.berberapp.dashboard.service.JwtService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,7 +27,9 @@ public class ExpensesController {
         this.jwtService = jwtService;
     }
 
+    // Dükkanın giderlerini ekleme
     @PostMapping
+    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<ExpensesModel> addExpense(@Valid @RequestBody ExpensesValidateDto expense, @AuthenticationPrincipal CustomPrincipal principal) {
 
         ExpensesModel savedExpense = expensesService.addExpense(expense,principal.barberId());
@@ -34,7 +37,9 @@ public class ExpensesController {
         return ResponseEntity.ok(savedExpense);
     }
 
+    // Aylık gider
     @GetMapping("monthly")
+    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<ExpensesSummaryDto> getMonthlyExpenses(
             @AuthenticationPrincipal CustomPrincipal principal, // Id gibi bilgileri tokenden al hep
             @RequestParam int year,

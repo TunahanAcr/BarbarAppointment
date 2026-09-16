@@ -19,6 +19,8 @@ public record AppointmentModel(
         String barberId,    // Db de objectid java da String kolaylık açısından
 
         String barberName,
+        ObjectId staffId,
+        String staffName,
         String date,
         String time,
         String fullDate,
@@ -64,6 +66,8 @@ public record AppointmentModel(
                 this.id(),
                 this.barberId(),
                 this.barberName(),
+                this.staffId(),
+                this.staffName(),
                 this.date(),
                 this.time(),
                 this.fullDate(),
@@ -78,5 +82,28 @@ public record AppointmentModel(
                 newisActive, // Burası değişiyor
                 this.createdAt()
                 );
+    }
+
+    public AppointmentModel withCheckoutDetailsAndStatus(CheckoutDetails newCheckoutDetail, String newStatus, Boolean newIsActive) {
+        return new AppointmentModel(
+                this.id(),
+                this.barberId(),
+                this.barberName(),
+                this.staffId(),
+                this.staffName(),
+                this.date(),
+                this.time(),
+                this.fullDate(),
+                this.services(),
+                this.totalPrice(),
+                this.userName(),
+                this.userId(),
+                newStatus,
+                this.bookingPaymentMethod(),
+                this.onlinePaidAmount(),
+                newCheckoutDetail,
+                newIsActive,
+                this.createdAt()
+        );
     }
 }

@@ -21,7 +21,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
         // Çalışan izne ayrıldıysa false yaparız bunu
         Boolean isActive,
 
-        Boolean isDeleted
+        Boolean isDeleted,
+
+        String email
     ) {
         public StaffModel{
             // Default değerleri
@@ -41,7 +43,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
                     this.rating,
                     this.reviewCount,
                     false, // Silindiyse aktiflik durumunu otomatik false yapıyoruz
-                    newDeleted
+                    newDeleted,
+                    this.email
             );
         }
 
@@ -54,8 +57,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
                     this.imageUrl,
                     this.rating,
                     this.reviewCount,
-                    false, // İzne ayrıldı false oldu
-                    this.isDeleted
+                    newActive, // Toggle
+                    this.isDeleted,
+                    this.email
             );
         }
     }

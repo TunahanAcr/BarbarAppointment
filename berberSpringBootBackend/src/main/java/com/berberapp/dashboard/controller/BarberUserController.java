@@ -28,8 +28,7 @@ public class BarberUserController {
             String name,
             String email,
             String password,
-            String inviteCode, // Kullanıcı barberId yi değil ona verdiğimiz inviteCode unu girecek
-            String role
+            String inviteCode // Kullanıcı barberId yi değil ona verdiğimiz inviteCode unu girecek
     ) {}
 
     @PostMapping("/signup")
