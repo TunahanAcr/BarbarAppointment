@@ -37,6 +37,8 @@ public class JwtFilter extends OncePerRequestFilter { // Frontendden gelen her r
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
 
+        System.out.println("Gelen header:" + authHeader);
+
         if (authHeader == null || !authHeader.startsWith("Bearer")) {
             filterChain.doFilter(request,response);
             return;
@@ -53,9 +55,13 @@ public class JwtFilter extends OncePerRequestFilter { // Frontendden gelen her r
                 String barberId = claims.get("barberId", String.class);
                 String role = claims.get("role", String.class);
                 String id = claims.get("id", String.class);
+                String staffId = claims.get("staffId", String.class);
+                System.out.println("Gelen authId" + id);
+                System.out.println("Gelen staffId" + staffId);
+
 
                 // Kendi custom principal objemize bilgileri doldurduk
-                CustomPrincipal userPrincipal = new CustomPrincipal(id,userEmail, barberId, role);
+                CustomPrincipal userPrincipal = new CustomPrincipal(id,userEmail, barberId, role, staffId);
 
 
                 List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(role));

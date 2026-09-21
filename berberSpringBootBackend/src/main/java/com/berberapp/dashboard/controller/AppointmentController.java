@@ -4,6 +4,7 @@ package com.berberapp.dashboard.controller;
 import com.berberapp.dashboard.dto.CheckoutRequest;
 import com.berberapp.dashboard.dto.CustomPrincipal;
 import com.berberapp.dashboard.model.AppointmentModel; // Dosya isminle aynı olmalı
+import com.berberapp.dashboard.model.enums.AppointmentStatus;
 import com.berberapp.dashboard.service.AppointmentService;
 import org.bson.types.ObjectId;
 import org.springframework.http.ResponseEntity;
@@ -30,20 +31,19 @@ public class AppointmentController {
 
     // SADECE DÜKKAN SAHİBİNİN ERİŞEBİLECEĞİ FİNANSAL APİLER
     // Aylık kazanç
-    @GetMapping("/barber/{barberId}/monthly-revenue")
+    @GetMapping("/barber/monthly-revenue")
     @PreAuthorize("hasRole('ROLE_OWNER')")
-    public ResponseEntity<Double> getMonthlyRevenue(@PathVariable String barberId, @RequestParam int year, @RequestParam int month) {
+    public ResponseEntity<Double> getMonthlyRevenue(@AuthenticationPrincipal CustomPrincipal principal, @RequestParam int year, @RequestParam int month) {
 
-        Double totalRevenue = appointmentService.getMonthlyRevenue(barberId, year, month);
+        Double totalRevenue = appointmentService.getMonthlyRevenue(principal.barberId(), year, month);
         return ResponseEntity.ok(totalRevenue);
     }
 
     // O günkü kazanılan miktar ve kazanılması beklenen miktar
-    @GetMapping("/barber/{barberId}/price")
-    @PreAuthorize("hasRole('ROLE_OWNER')")
-    public  ResponseEntity<Double> getPrices(@PathVariable String barberId, @RequestParam String status, @RequestParam String fullDate) {
+    @GetMapping("/barber/price")
+    public  ResponseEntity<Double> getPrices(@AuthenticationPrincipal CustomPrincipal principal, @RequestParam String status, @RequestParam String fullDate) {
 
-        double price = appointmentService.getAllPrice(barberId, status, fullDate );
+        double price = appointmentService.getAllPrice(principal, status, fullDate );
 
         return ResponseEntity.ok(price);
     }
@@ -67,7 +67,8 @@ public class AppointmentController {
 
     // Id si gönderilen berbere ait olan bütün randevular zaman farketmeksizin
     // GET /api/dashboard/appointments/barber/{barberId}
-    @GetMapping("/barber/{barberId}")
+    // Kullanmıyorum güncel olarak kalsın yine de
+    @GetMapping("/barber")
     public ResponseEntity<List<AppointmentModel>>  getByBarber(@AuthenticationPrincipal CustomPrincipal principal) {
         List<AppointmentModel> appointments = appointmentService.getByBarber(principal);
 
@@ -81,7 +82,8 @@ public class AppointmentController {
 
 
     // Onay bekleyen randevular
-    @GetMapping("/barber/{barberId}/pending")
+    // Kullanmıyorum güncel olarak kalsın yine de
+    @GetMapping("/barber/pending")
     public ResponseEntity<List<AppointmentModel>> getPendingAppointments(@AuthenticationPrincipal CustomPrincipal principal) {
         List<AppointmentModel> activeAppointments = appointmentService.getPendingAppointments(principal);
 
@@ -93,9 +95,24 @@ public class AppointmentController {
     }
 
 
+    // O günün randevuları
+    @GetMapping("/barber/daily")
+    public ResponseEntity<List<AppointmentModel>> getDailyAppointments(@AuthenticationPrincipal CustomPrincipal principal, @RequestParam String fullDate) {
+        List<AppointmentModel> dailyAppointments = appointmentService.getDailyAppointments(principal, fullDate);
+
+        if (dailyAppointments.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(dailyAppointments);
+    }
+
+
+
+    // TEKİL RANDEVU İŞLEMLERİ CUSTOM SECURITY İLE KORUDUKLARIM
 
     public static class helperClass {
-        public String status;
+        public AppointmentStatus status;
         public Boolean isActive;
     }
 
@@ -109,6 +126,7 @@ public class AppointmentController {
 
         return ResponseEntity.ok(updatedAppointment);
         }
+
 
 
     @PatchMapping("/{appointmentId}/checkout")
@@ -129,6 +147,8 @@ public class AppointmentController {
         );
     }
 
+
+
     // Tekil randevu getirme adisyon sayfası için
     @GetMapping("/{appointmentId}")
     @PreAuthorize("@appointmentSecurity.canAccess(#appointmentId, #principal)")
@@ -142,26 +162,8 @@ public class AppointmentController {
 
 
 
-
-
-    @GetMapping("/barber/{barberId}/daily")
-    public ResponseEntity<List<AppointmentModel>> getDailyAppointments(@AuthenticationPrincipal CustomPrincipal principal, @RequestParam String fullDate) {
-        List<AppointmentModel> dailyAppointments = appointmentService.getDailyAppointments(principal, fullDate);
-
-        if (dailyAppointments.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-
-        return ResponseEntity.ok(dailyAppointments);
-    }
-
-
-
-
-
-
     // Randevu iptal ve iade işlemi
-    @PostMapping("/{id}/cancel")
+    @PostMapping("/{appointmentId}/cancel")
     // appointmentSecurty classımdaki canAccess metoduna bu 2 argumentı gönder ve ön güvenlik kontrolünü yap
     @PreAuthorize("@appointmentSecurity.canAccess(#appointmentId, #principal)")
     public ResponseEntity<?> cancelAppointment(@PathVariable String appointmentId, @AuthenticationPrincipal CustomPrincipal principal) {

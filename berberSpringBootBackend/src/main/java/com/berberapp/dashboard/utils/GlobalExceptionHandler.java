@@ -2,6 +2,8 @@ package com.berberapp.dashboard.utils;
 
 import com.berberapp.dashboard.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -57,6 +59,30 @@ public class GlobalExceptionHandler {
 
         error.put("error", e.getMessage());
         return error;
+    }
+
+
+    // Json parse ve enum hatalarını yakalar
+    // Response statusu burda annotion ile belirlersek static olur ve bu hataya düşen her errorda aynı döner
+    // Bu şekilde ResponseEntity kullanıp metodun içinde belirlersek aynı hataya farklı filtreler koyarak kodu dinamil ayarlayabiliriz
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String,String>> handleJsonErrors(HttpMessageNotReadableException ex) {
+        // İçerideki gerçek hatayı görelim diye konsola basıyoruz
+        System.out.println("Sistem Hatası (JSON/Enum):" + ex.getMessage());
+
+        // Dışarıya sadece bu mesaj gider
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("error", "Gönderilen veri formatı hatalı veya geçersiz bir değer içeriyor"));
+    }
+
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<Map<String,String>> handleBusinessErrors(RuntimeException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                // Yazdığımız mesajı fırlatır
+                .body(Map.of("error", ex.getMessage()));
     }
 
 

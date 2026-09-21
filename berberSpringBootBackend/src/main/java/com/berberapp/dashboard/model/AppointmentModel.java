@@ -1,6 +1,7 @@
 package com.berberapp.dashboard.model;
 
 import com.berberapp.dashboard.dto.CheckoutRequest;
+import com.berberapp.dashboard.model.enums.AppointmentStatus;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -28,7 +29,7 @@ public record AppointmentModel(
         Integer totalPrice, // DB'de Int32 görünüyor, Integer daha iyi olur
         String userName,
         ObjectId userId,      // DB'de ObjectId ama String olarak okunabilir
-        String status,
+        AppointmentStatus status,
         String bookingPaymentMethod,
         Integer onlinePaidAmount,
         CheckoutDetails checkoutDetails,
@@ -39,7 +40,7 @@ public record AppointmentModel(
     // Compact Constructor: Default değer atamak için kullanılır
     public AppointmentModel {
         if (status == null) {
-            status = "pending";
+            status = AppointmentStatus.pending;
         }
 
         if (isActive == null) {
@@ -61,7 +62,7 @@ public record AppointmentModel(
 
     // Bu metot, mevcut randevunun birebir aynısını alıp,
     // sadece status kısmına yeni değeri koyarak yepyeni bir kopya (record) üretir.
-    public AppointmentModel withStatusandisActive(String newStatus, Boolean newisActive) {
+    public AppointmentModel withStatusandisActive(AppointmentStatus newStatus, Boolean newisActive) {
         return new AppointmentModel(
                 this.id(),
                 this.barberId(),
@@ -84,7 +85,7 @@ public record AppointmentModel(
                 );
     }
 
-    public AppointmentModel withCheckoutDetailsAndStatus(CheckoutDetails newCheckoutDetail, String newStatus, Boolean newIsActive) {
+    public AppointmentModel withCheckoutDetailsAndStatus(CheckoutDetails newCheckoutDetail, AppointmentStatus newStatus, Boolean newIsActive) {
         return new AppointmentModel(
                 this.id(),
                 this.barberId(),

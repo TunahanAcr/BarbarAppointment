@@ -7,6 +7,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
     public record StaffModel (
         @Id String id,
 
+        String authUserId, // YENİ EKLENEN KÖPRÜ ALANI
+
         // Hangi berberin çalışanı
         String barberId,
         String firstName,
@@ -36,6 +38,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
         public StaffModel withDeleted(Boolean newDeleted) {
             return new StaffModel(
                     this.id,
+                    this.authUserId,
                     this.barberId,
                     this.firstName,
                     this.lastName,
@@ -51,6 +54,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
         public StaffModel withActive(Boolean newActive) {
             return new StaffModel(
                     this.id,
+                    this.authUserId,
                     this.barberId,
                     this.firstName,
                     this.lastName,

@@ -27,6 +27,7 @@ public class StaffService {
     @Transactional(rollbackFor = Exception.class)
     public StaffModel addStaff(String barberId, StaffRequest staffRequest) {
 
+        System.out.println("Gelen staffReq:" + staffRequest);
         // Şifreyi hashliyoruz
         String hashedPassword = passwordEncoder.encode(staffRequest.password());
 
@@ -34,18 +35,19 @@ public class StaffService {
                 null,
                 staffRequest.firstName() + " " +staffRequest.lastName(),
                 staffRequest.email(),
-                staffRequest.password(),
+                hashedPassword,
                 barberId,
                 "ROLE_STAFF",
                 java.time.Instant.now()
         );
 
-        barberUserRepository.save(newAuthUser);
+        BarberUserModel savedUser = barberUserRepository.save(newAuthUser);
 
         // StaffModel classından yeni bir staff objesi oluşturup frontendden gelen barberId, name ve url bilgilerini koyuyoruz
         // Burda sadece randevu dükkan yönetimi için gerekli bilgiler olacak
         StaffModel newStaff = new StaffModel(
                 null, // Mongo otomaik veriyor id yi
+                savedUser.id(), // BarberUser collectipnundaki id yi de koyduk içine
                 barberId,
                 staffRequest.firstName(),
                 staffRequest.lastName(),

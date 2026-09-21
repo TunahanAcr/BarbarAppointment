@@ -4,5 +4,6 @@ public record CustomPrincipal(
         String id, //BarberUserModeldeli _id bilgisi
         String email,
         String barberId,
-        String role
+        String role,
+        String staffId
 ) {}

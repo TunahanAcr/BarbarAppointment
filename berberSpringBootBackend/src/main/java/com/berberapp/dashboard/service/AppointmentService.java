@@ -5,6 +5,7 @@ import com.berberapp.dashboard.dto.CustomPrincipal;
 import com.berberapp.dashboard.exceptions.ResourceNotFoundException;
 import com.berberapp.dashboard.model.AppointmentModel;
 import com.berberapp.dashboard.model.StaffModel;
+import com.berberapp.dashboard.model.enums.AppointmentStatus;
 import com.berberapp.dashboard.repository.AppointmentRepository;
 import com.berberapp.dashboard.repository.StaffRepository;
 import org.bson.types.ObjectId;
@@ -54,7 +55,9 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
     }
 
     private StaffModel getStaffByIdOrThrow(String principalId) {
-        return staffRepository.findById(principalId)
+        System.out.println("Gelen staffıd:");
+        System.out.println(principalId);
+        return staffRepository.findByAuthUserId(principalId)
                 .orElseThrow(() -> new RuntimeException("Çalışan bulunamadı"));
     }
 
@@ -87,11 +90,38 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
 
     // Randevu onaylama veya iptal etme
-    public AppointmentModel updateAppointmentStatus(String appointmentId, String status, Boolean isActive, CustomPrincipal principal) {
+    public AppointmentModel updateAppointmentStatus(String appointmentId, AppointmentStatus newStatus, Boolean isActive, CustomPrincipal principal) {
 
         AppointmentModel appointment = getAppointmentByIdOrThrow(appointmentId);
 
-        AppointmentModel newAppointment = appointment.withStatusandisActive(status, isActive );
+        // 1. Rol Bazlı Yetki Kontrolü
+        if (newStatus == AppointmentStatus.completed) {
+            if (!principal.role().equals("ROLE_STAFF") && !principal.role().equals("ROLE_OWNER")) {
+                throw new RuntimeException("Sadece çalışanlar veya patronlar randevuyu tamamlayabilir.");
+            }
+        }
+
+        // Appointmentın mevcut status durumuna bakarak hangi yeni statusleri alabileceğini kontrol ediyoruz
+        switch (appointment.status()) {
+            case pending:
+                if (newStatus != AppointmentStatus.approved && newStatus != AppointmentStatus.cancelled) {
+                    throw new RuntimeException("Bekleyen randevu sadece iptal edilebilir veya onaylanabilir");
+                }
+                break;
+
+            case approved:
+                if (newStatus != AppointmentStatus.completed && newStatus != AppointmentStatus.cancelled) {
+                    throw new RuntimeException("Onaylanmış randevu sadece tamamlanabilir veya iptal edilebilir");
+                }
+                break;
+
+            case completed:
+            case cancelled:
+                throw new RuntimeException("Tamamlanmış veya iptal edilmiş randevular değiştirilemez");
+        }
+
+        // Bütün kontrolleri geçerse status bilgisini alıp db ye yazıyoruz
+        AppointmentModel newAppointment = appointment.withStatusandisActive(newStatus, isActive );
 
         return appointmentRepository.save(newAppointment);
     }
@@ -99,25 +129,51 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
     // Günlük geliri hesaplamak için appointmentların priceını dön
     // Buraya zaten sadece owner erişebildiği için içine özel bir kontrol eklemedim
-    public double getAllPrice(String barberId, String status, String fullDate) {
-        Double totalDailyRevenue = appointmentRepository.calculateDailyRevenue(barberId, status, fullDate);
+    public double getAllPrice(CustomPrincipal principal, String status, String fullDate) {
 
-        return totalDailyRevenue != null ? totalDailyRevenue : 0;
+        if (principal.role().equals("ROLE_OWNER")) {
+
+            Double totalDailyRevenue = appointmentRepository.calculateDailyRevenue(principal.barberId(), status, fullDate);
+            return totalDailyRevenue != null ? totalDailyRevenue : 0.0;
+        } else {
+            System.out.println("Else bloğuna düştü");
+            StaffModel myProfile = getStaffByIdOrThrow(principal.id());
+
+            Double total = appointmentRepository.calculateDailiyRevenueByBarberAndStaffAndStatusAndDate(
+                    new ObjectId(principal.barberId()),
+                    new ObjectId(myProfile.id()),
+                    status,
+                    fullDate);
+
+            System.out.println("Hesaplanan total:" + total);
+
+
+            return total != null ? total : 0.0;
+        }
+
+
     }
 
 
     // O günün bütün randevularını çek
     public List<AppointmentModel> getDailyAppointments(CustomPrincipal principal, String fullDate) {
 
-        // Burası data scoping olduğu için business ruledur securtiy işlemi değildir o yüzden servicete kalır
+        // Burası data scoping olduğu için business rule dur securtiy işlemi değildir o yüzden servicete kalır
         if (principal.role().equals("ROLE_OWNER")) {
             // Berber sahinbine o günün bütün randevularını dön
             return appointmentRepository.findByBarberIdAndFullDate(new ObjectId(principal.barberId()), fullDate);
         } else {
             StaffModel myProfile = getStaffByIdOrThrow(principal.id());
 
+            System.out.println("Kullanıcının rolü ve bilgileri:" + principal);
+            System.out.println("Kullanıcının dbde staff repodan gelen bilgileri:" + myProfile);
+
+
             // Berber çalışanı sadece kendine gelen randevuları görsün
-            return appointmentRepository.findByBarberIdAndStaffIdAndFullDate(new ObjectId(principal.barberId()), myProfile.id(), fullDate);
+            List<AppointmentModel> response = appointmentRepository.findByBarberIdAndStaffIdAndFullDate(new ObjectId(principal.barberId()), new ObjectId(myProfile.id()), fullDate);
+            System.out.println("Dönecek randevular:" + response);
+
+            return response;
         }
     }
 
@@ -175,7 +231,7 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
         );
 
         // Appointment objectini güncelle record kullandığımız için yeni instance oluşturarak kopyalıyoruz
-        AppointmentModel completedAppointment = appointment.withCheckoutDetailsAndStatus(updatedDetails,"completed", false);
+        AppointmentModel completedAppointment = appointment.withCheckoutDetailsAndStatus(updatedDetails, AppointmentStatus.completed, false);
 
         // Db ye kaydet
         return appointmentRepository.save(completedAppointment);
@@ -218,7 +274,7 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
             throw new RuntimeException("İade işlemi sırasında sunucu hatası:" + e.getMessage());
         }
 
-        AppointmentModel cancelledAppointment = appointment.withStatusandisActive("cancelled", false);
+        AppointmentModel cancelledAppointment = appointment.withStatusandisActive(AppointmentStatus.cancelled, false);
         appointmentRepository.save(cancelledAppointment);
 
     }

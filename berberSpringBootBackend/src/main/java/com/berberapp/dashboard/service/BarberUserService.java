@@ -3,8 +3,10 @@ package com.berberapp.dashboard.service;
 import com.berberapp.dashboard.controller.BarberUserController;
 import com.berberapp.dashboard.model.BarberUserModel;
 import com.berberapp.dashboard.model.BarberModel;
+import com.berberapp.dashboard.model.StaffModel;
 import com.berberapp.dashboard.repository.BarberUserRepository;
 import com.berberapp.dashboard.repository.BarberRepository;
+import com.berberapp.dashboard.repository.StaffRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BarberUserService {
 
+    private final StaffRepository staffRepository;
     @Value("${admin.code}")
     private String adminCode;
 
@@ -25,11 +28,12 @@ public class BarberUserService {
 
 
 
-    public BarberUserService(PasswordEncoder passwordEncoder, BarberUserRepository barberUserRepository, BarberRepository barberRepository, JwtService jwtService) {
+    public BarberUserService(PasswordEncoder passwordEncoder, BarberUserRepository barberUserRepository, BarberRepository barberRepository, JwtService jwtService, StaffRepository staffRepository) {
         this.passwordEncoder = passwordEncoder;
         this.barberUserRepository = barberUserRepository;
         this.barberRepository = barberRepository;
         this.jwtService = jwtService;
+        this.staffRepository = staffRepository;
     }
 
     public BarberUserModel saveNewUser(String name, String email, String password, String barberId, String role) {
@@ -111,7 +115,21 @@ public class BarberUserService {
             throw new RuntimeException("Hatalı şifre veya email");
         }
 
-        return jwtService.generateToken(user.id(),user.name(), user.email(), user.barberId(), user.role());
+        // staffId yi tutacak variable
+        final String staffProfileIdString;
+
+        // Eğer giriş yapan çalışansa dbden staffı bul staffProfileIdString değişkenine Stringe çevirerek koy
+        if ("ROLE_STAFF".equals(user.role())) {
+            StaffModel staffProfile = staffRepository.findByAuthUserId(user.id())
+                    .orElseThrow(() -> new RuntimeException("Çalışan profili db de bulunamadı"));
+
+            staffProfileIdString = String.valueOf(staffProfile.id());
+        } else {
+            // Giriş yapan patronsa staffId si null kalsın
+            staffProfileIdString = null;
+        }
+
+        return jwtService.generateToken(user.id(),user.name(), user.email(), user.barberId(), user.role(), staffProfileIdString);
     }
 }
 

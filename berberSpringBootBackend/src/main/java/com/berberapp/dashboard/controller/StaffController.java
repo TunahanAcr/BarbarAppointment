@@ -4,6 +4,7 @@ import com.berberapp.dashboard.dto.CustomPrincipal;
 import com.berberapp.dashboard.model.StaffModel;
 import com.berberapp.dashboard.dto.StaffRequest;
 import com.berberapp.dashboard.service.StaffService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,7 +25,7 @@ public class StaffController {
     // Çalışan ekle
     @PostMapping
     @PreAuthorize("hasRole('OWNER')")
-    public ResponseEntity<StaffModel> addStaff (@AuthenticationPrincipal CustomPrincipal principal, @RequestBody StaffRequest staffRequest) {
+    public ResponseEntity<StaffModel> addStaff (@AuthenticationPrincipal CustomPrincipal principal, @Valid @RequestBody StaffRequest staffRequest) {
         StaffModel createdStaff = staffService.addStaff(principal.barberId(), staffRequest);
         return ResponseEntity.ok(createdStaff);
     }

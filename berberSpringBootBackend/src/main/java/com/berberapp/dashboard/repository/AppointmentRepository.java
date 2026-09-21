@@ -17,7 +17,7 @@ public interface AppointmentRepository extends MongoRepository<AppointmentModel,
     List<AppointmentModel> findByBarberIdAndStatus(ObjectId barberId, String status);
     List<AppointmentModel> findByBarberIdAndStaffIdAndStatus(ObjectId barberId,String staffId, String status);
     List<AppointmentModel> findByBarberIdAndFullDate(ObjectId barberId, String fullDate);
-    List<AppointmentModel> findByBarberIdAndStaffIdAndFullDate(ObjectId barberId, String staffiId, String fullDate);
+    List<AppointmentModel> findByBarberIdAndStaffIdAndFullDate(ObjectId barberId, ObjectId staffId, String fullDate);
 
 
     /* Günlük kazanç eşittir */
@@ -48,6 +48,33 @@ public interface AppointmentRepository extends MongoRepository<AppointmentModel,
             """
     })
     Double calculateDailyRevenue(String barberId, String status, String fullDate);
+
+
+    // Çalışanın o günkü kazancı
+    @Aggregation(pipeline = {
+            """
+            { 
+                '$match': { 'barberId': ?0, staffId: ?1, 'status': ?2, 'fullDate': ?3 } 
+            }
+            """,
+            """
+            { 
+                '$group': { 
+                    '_id': null,          
+                    'totalDailyRevenue': {    
+                        '$sum': {            
+                            '$cond': [      
+                                { '$eq': [ '$status', 'completed' ] }, 
+                                { '$ifNull': [ '$checkoutDetails.finalTotal', '$totalPrice' ] }, 
+                                '$totalPrice'
+                            ] 
+                        } 
+                    } 
+                } 
+            }
+            """
+    })
+    Double calculateDailiyRevenueByBarberAndStaffAndStatusAndDate(ObjectId barberId, ObjectId staffId, String status, String date);
 
 
     // Aylık ciro

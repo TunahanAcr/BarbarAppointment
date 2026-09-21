@@ -25,13 +25,14 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secretKeyString.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String id, String name,String email, String barberId, String role) {
+    public String generateToken(String id, String name,String email, String barberId, String role, String staffId) {
         return Jwts.builder()
                 .setSubject(email) // Tokenin sahibi
                 .claim("id", id) // Veritabanındaki id bilgisi
                 .claim("name", name) // İçine gömdük
                 .claim("barberId", barberId) // İçine gömdüğümüz bilgi
                 .claim("role", role )
+                .claim("staffId", staffId)
                 .setIssuedAt(new Date()) // Veriliş Tarihi
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(getSignInKey()) // İmzaladığımız gizli anahtar
