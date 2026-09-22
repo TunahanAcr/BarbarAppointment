@@ -94,13 +94,6 @@ public class AppointmentService { // Burda class tanımladık çünkü kendi bus
 
         AppointmentModel appointment = getAppointmentByIdOrThrow(appointmentId);
 
-        // 1. Rol Bazlı Yetki Kontrolü
-        if (newStatus == AppointmentStatus.completed) {
-            if (!principal.role().equals("ROLE_STAFF") && !principal.role().equals("ROLE_OWNER")) {
-                throw new RuntimeException("Sadece çalışanlar veya patronlar randevuyu tamamlayabilir.");
-            }
-        }
-
         // Appointmentın mevcut status durumuna bakarak hangi yeni statusleri alabileceğini kontrol ediyoruz
         switch (appointment.status()) {
             case pending:

@@ -28,18 +28,12 @@ public class AppointmentSecurity {
             return false;
         }
 
-        System.out.println("RANDEVU BULUNDU:" + appointment);
-
 
         // Dükkan kontrolü randevu gerçekten o berberin mi
         if (!appointment.barberId().equals(principal.barberId())) {
             System.out.println("RANDEVU BULUNDU AMA DÜKKAN UYUŞMADI");
             return false;
         }
-
-        System.out.println("RANDEVU BULUNDU DÜKKAN UYUŞTU");
-        System.out.println(appointment.staffId().toString());
-        System.out.println(principal.staffId());
 
 
         // Çalışan kontrolü randevu gerçekten o çalışana mı ait
@@ -49,8 +43,14 @@ public class AppointmentSecurity {
             return String.valueOf(appointment.staffId()).equals(principal.staffId());
         }
 
-        // Patronsa direkt true dönüyoruz
-        return true;
+        if (principal.role().equals("ROLE_OWNER")) {
+            // Dükkanın aynı olduğunu yukarda kesinleştirdik zaten
+            // Gelen istek ownera aitse kabul et
+            return true;
+        }
+
+        // Patron veya staff değilse sokma
+        return false;
     }
 
 }

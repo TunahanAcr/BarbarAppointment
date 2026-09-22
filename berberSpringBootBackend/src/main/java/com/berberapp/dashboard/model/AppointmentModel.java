@@ -13,6 +13,8 @@ import java.util.List;
 import java.time.Instant;
 
 @Document(collection = "appointments") // MongoDB Compass'taki isimle birebir aynı olmalı!
+
+
 public record AppointmentModel(
         @Id /* _id alanını temsil ediyor*/ String id,
 

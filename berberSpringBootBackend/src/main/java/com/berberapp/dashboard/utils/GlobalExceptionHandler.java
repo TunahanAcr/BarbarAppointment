@@ -40,7 +40,6 @@ public class GlobalExceptionHandler {
     }
 
 
-
     @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public Map<String,String> handleAccessDeniedException(AccessDeniedException e) {
@@ -49,7 +48,6 @@ public class GlobalExceptionHandler {
         error.put("error", e.getMessage());
         return error;
     }
-
 
 
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -84,7 +82,6 @@ public class GlobalExceptionHandler {
                 // Yazdığımız mesajı fırlatır
                 .body(Map.of("error", ex.getMessage()));
     }
-
 
 
     // Öngöremediğimiz hatalar için
