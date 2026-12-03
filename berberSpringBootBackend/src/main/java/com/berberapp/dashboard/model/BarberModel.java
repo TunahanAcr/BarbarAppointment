@@ -1,6 +1,7 @@
 // Veritabanı şemasını temsil eden record veya classlar.
 package com.berberapp.dashboard.model;
 
+import jakarta.validation.constraints.Min;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -22,6 +23,7 @@ public record BarberModel(
         Address address,
         WorkingHours workingHours,
         Double rating,
+        Integer reviewCount,
         String image,
         String inviteCode, // Bu invite code ile userlar ile dükkanlarını eşleyeceğim
         boolean claimed // Bu berber daha önceden bir userla eşleşmiş mi kontrolü
@@ -41,8 +43,13 @@ public record BarberModel(
     // ObjectId yi bilerek elle verdik ki nodejsin servicelere otomatik verdiği idleri silmesin
     public record ServiceModel(
             @Field("_id") ObjectId id,
+
+            @NotBlank(message = "Hizmet adı boş olamaz")
             String name,
+
+            @Min(value = 0, message = "Fiyat eksi olamaz")
             Integer price,
+
             String duration
     ) {}
 }

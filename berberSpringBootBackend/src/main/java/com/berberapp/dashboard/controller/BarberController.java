@@ -1,5 +1,6 @@
 package com.berberapp.dashboard.controller;
 
+import com.berberapp.dashboard.dto.CreateBarberRequest;
 import com.berberapp.dashboard.model.BarberModel;
 import com.berberapp.dashboard.service.BarberService;
 import jakarta.validation.Valid;
@@ -24,13 +25,7 @@ public class BarberController {
         this.barberService = barberService;
     }
 
-    public record CreateBarberRequest(
-            @NotBlank String name,
-            GeoJsonPoint location,
-            BarberModel.Address fullAddress,
-            BarberModel.WorkingHours workingHours,
-            String image
-    ) {}
+
 
     @PostMapping
     @PreAuthorize("hasAuthority('ADMIN')")

@@ -27,7 +27,7 @@ public record AppointmentModel(
         String date,
         String time,
         String fullDate,
-        List<Service> services,
+        List<BookedServices> services,
         Integer totalPrice, // DB'de Int32 görünüyor, Integer daha iyi olur
         String userName,
         ObjectId userId,      // DB'de ObjectId ama String olarak okunabilir
@@ -61,6 +61,15 @@ public record AppointmentModel(
             String paymentMethod,
             LocalDateTime completedAt
     ){}
+
+    // Burda direkt BarberModel.Service kullanmadık çünkü direkt ona bağlarsak ilerde service içine randevuda gerekli
+    // olmayan ekstra fieldlar falan koyarsak gözükmesin diye
+    public record BookedServices(
+            @Field("_id") ObjectId id,
+            String name,
+            Integer price,
+            String duration
+    ) {}
 
     // Bu metot, mevcut randevunun birebir aynısını alıp,
     // sadece status kısmına yeni değeri koyarak yepyeni bir kopya (record) üretir.

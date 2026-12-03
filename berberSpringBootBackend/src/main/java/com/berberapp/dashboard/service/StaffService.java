@@ -33,7 +33,8 @@ public class StaffService {
 
         BarberUserModel newAuthUser = new BarberUserModel(
                 null,
-                staffRequest.firstName() + " " +staffRequest.lastName(),
+                staffRequest.firstName(),
+                staffRequest.lastName(),
                 staffRequest.email(),
                 hashedPassword,
                 barberId,

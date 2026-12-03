@@ -1,0 +1,25 @@
+[33mcommit e79aca003c8d25764c21d7ab69156b9c2883f419[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: TunahanAcr <acartunahan55@gmail.com>
+Date:   Wed Jul 29 20:22:29 2026 +0300
+
+    Gelir gider kısmının backend tarafı
+
+.gitignore
+berberFrontendForExpress/api.js
+berberFrontendForExpress/package.json
+berberFrontendForSpringBoot/berber-mobil/App.js
+berberFrontendForSpringBoot/berber-mobil/app.json
+berberFrontendForSpringBoot/berber-mobil/assets/adaptive-icon.png
+berberFrontendForSpringBoot/berber-mobil/google-services.json
+berberFrontendForSpringBoot/berber-mobil/package.json
+berberFrontendForSpringBoot/berber-mobil/src/api.js
+berberFrontendForSpringBoot/berber-mobil/src/screens/SignupScreen.js
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/controller/BarberUserController.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/controller/ExpensesController.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/model/BarberUserModel.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/model/ExpensesModel.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/repository/ExpensesRepository.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/service/BarberUserService.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/service/ExpensesService.java
+berberSpringBootBackend/src/main/java/com/berberapp/dashboard/service/JwtService.java
+berberSpringBootBackend/src/test/java/com/example/demo/DemoApplicationTests.java

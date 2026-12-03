@@ -1,6 +1,7 @@
 package com.berberapp.dashboard.service;
 
 import com.berberapp.dashboard.controller.BarberUserController;
+import com.berberapp.dashboard.dto.SignupRequest;
 import com.berberapp.dashboard.model.BarberUserModel;
 import com.berberapp.dashboard.model.BarberModel;
 import com.berberapp.dashboard.model.StaffModel;
@@ -36,17 +37,41 @@ public class BarberUserService {
         this.staffRepository = staffRepository;
     }
 
-    public BarberUserModel saveNewUser(String name, String email, String password, String barberId, String role) {
+    public BarberUserModel saveNewUser(String firstName, String lastName, String email, String password, String barberId, String role) {
 
         String hashedPassword = passwordEncoder.encode(password);
 
-        BarberUserModel newUser = new BarberUserModel(null ,name, email, hashedPassword, barberId, role, java.time.Instant.now());
+        // 1. KULLANICIYI HAZIRLA
+        BarberUserModel newUser = new BarberUserModel(
+                null, firstName, lastName, email, hashedPassword, barberId, role, java.time.Instant.now()
+        );
 
-        return barberUserRepository.save(newUser);
+        // 2. KULLANICIYI DB'YE KAYDET (Artık elinde geçerli bir MongoDB ID'si var)
+        BarberUserModel savedUser = barberUserRepository.save(newUser);
+
+        // 3. SADECE PATRON KAYIT OLUYORSA "USTA" PROFİLİ OLUŞTUR (Adminler pas geçsin)
+        if (role.equals("ROLE_OWNER")) {
+            StaffModel ownerStaffProfile = new StaffModel(
+                    null,
+                    savedUser.id(),    // ✅ İŞTE ŞİMDİ DOLU BİR ID GELDİ!
+                    barberId,          // Sırlama kendi StaffModel constructor'ına göre düzenlenebilir
+                    firstName,
+                    lastName,
+                    null,              // imageUrl
+                    null,               // rating (veya null geçebilirsin)
+                    null,                 // reviewCount (veya null geçebilirsin)
+                    true,              // isActive
+                    false,              // isDeleted
+                    email
+            );
+            staffRepository.save(ownerStaffProfile);
+        }
+
+        // İşlem bitti, user'ı geri dön
+        return savedUser;
     }
-
     @Transactional // İki farklı collectiona kayıt yapıyoruz birine yapıp öbüründe bağlantı koparsa sıkıntı çıkar bu yüzden ikisini aynı anda güncelle veya ikisini de güncelleme diyerek işlem bütünlüğü sağlıyoruz
-    public BarberUserModel registerUserWithInviteCode (BarberUserController.SignupRequest request) {
+    public BarberUserModel registerUserWithInviteCode (SignupRequest request) {
         // Email zaten var mı kontrolü
         if (barberUserRepository.findByEmail(request.email()).isPresent()) {
             throw new RuntimeException("Bu email zaten kullanımda"); // Buralarda method bizden bir barbaruser modeli beklediği için hata çıkarsa throw fırlatıyoruz ki uygulama çökmesin
@@ -58,7 +83,8 @@ public class BarberUserService {
             // Kullanıcı ile berberi eşleştirdik kullanıcıyı kayıt ediyoruzz
             // this yazmasakta olur ama okunabilirlik açısından iyi bu classın metodu olduğunu belirtiyor
             return this.saveNewUser(
-                    request.name(),
+                    request.firstName(),
+                    request.lastName(),
                     request.email(),
                     request.password(),
                     null,// adminin barberId ye ihtiyacı yok
@@ -81,6 +107,7 @@ public class BarberUserService {
         BarberModel updatedBarber = new BarberModel(
                 barber.id(),
                 barber.name(),
+                barber.services(),
                 barber.location(),
                 barber.address(),
                 barber.workingHours(),
@@ -94,7 +121,8 @@ public class BarberUserService {
         // Kullanıcı ile berberi eşleştirdik kullanıcıyı kayıt ediyoruzz
 
         return this.saveNewUser(
-                request.name(),
+                request.firstName(),
+                request.lastName(),
                 request.email(),
                 request.password(),
                 barber.id(), // requestte id bilgisi yok onu db den alıyoruz invite codea göre
@@ -129,7 +157,7 @@ public class BarberUserService {
             staffProfileIdString = null;
         }
 
-        return jwtService.generateToken(user.id(),user.name(), user.email(), user.barberId(), user.role(), staffProfileIdString);
+        return jwtService.generateToken(user.id(), user.firstName(), user.email(), user.barberId(), user.role(), staffProfileIdString);
     }
 }
 

@@ -1,5 +1,6 @@
 package com.berberapp.dashboard.controller;
 
+import com.berberapp.dashboard.dto.SignupRequest;
 import com.berberapp.dashboard.model.BarberUserModel;
 import com.berberapp.dashboard.repository.BarberUserRepository;
 import com.berberapp.dashboard.service.BarberUserService;
@@ -22,14 +23,6 @@ public class BarberUserController {
         this.barberUserRepository = barberUserRepository;
         this.berber_repository = berber_repository;
     }
-
-    // SignUp isteği için DTO
-    public record SignupRequest(
-            String name,
-            String email,
-            String password,
-            String inviteCode // Kullanıcı barberId yi değil ona verdiğimiz inviteCode unu girecek
-    ) {}
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup (@RequestBody SignupRequest request) {

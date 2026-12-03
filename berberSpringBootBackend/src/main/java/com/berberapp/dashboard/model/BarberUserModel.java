@@ -6,7 +6,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document(collection = "barberUsers")
 public record BarberUserModel(
         @Id String id,
-        String name,
+        String firstName,
+        String lastName,
         String email,
         String password,
         String barberId, // Hangi berberin sahibi

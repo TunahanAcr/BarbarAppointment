@@ -1,6 +1,7 @@
 package com.berberapp.dashboard.service;
 
 import com.berberapp.dashboard.controller.BarberController;
+import com.berberapp.dashboard.dto.CreateBarberRequest;
 import com.berberapp.dashboard.model.BarberModel;
 import com.berberapp.dashboard.repository.BarberRepository;
 import org.springframework.stereotype.Service;
@@ -15,17 +16,18 @@ public class BarberService {
         this.barberRepository = barberRepository;
     }
 
-    public BarberModel createBarber(BarberController.CreateBarberRequest request) {
+    public BarberModel createBarber(CreateBarberRequest request) {
 
         String generatedInviteCode = generateUniqueInviteCode();
 
         BarberModel newBarber = new BarberModel(
                 null, // Bunu mongo kendisi vercek
-                request.name(), // Admin gönderiyor
+                request.name(),
+                request.services(),
                 request.location(), // Admin gönderiyor
                 request.fullAddress(),
                 request.workingHours(),
-                5.0,
+                null,
                 request.image(), // Admin gönderiyor
                 generatedInviteCode, // Methodumuz oluşturuyor
                 false // başlangıçta sahiplenilmedi
