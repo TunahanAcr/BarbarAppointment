@@ -15,19 +15,18 @@ export const useAppointments = (selectedDate) => {
   // 🔄 Veri Çekme Fonksiyonu
   const fetchDashboardData = async (date) => {
     try {
+      // BarberIdlerini backend token'den alıyoruz, bu yüzden URL'de kullanmamıza gerek yok. Backend zaten token ile hangi berberin verilerini çekmesi gerektiğini biliyor.
       const requests = [
         api.get(
-          `/dashboard/appointments/barber/${barberId}/price?status=pending&fullDate=${date}`,
+          `/dashboard/appointments/barber/price?status=pending&fullDate=${date}`,
         ),
         api.get(
-          `/dashboard/appointments/barber/${barberId}/price?status=approved&fullDate=${date}`,
+          `/dashboard/appointments/barber/price?status=approved&fullDate=${date}`,
         ),
         api.get(
-          `/dashboard/appointments/barber/${barberId}/price?status=completed&fullDate=${date}`,
+          `/dashboard/appointments/barber/price?status=completed&fullDate=${date}`,
         ),
-        api.get(
-          `/dashboard/appointments/barber/${barberId}/daily?fullDate=${date}`,
-        ),
+        api.get(`/dashboard/appointments/barber/daily?fullDate=${date}`),
       ];
 
       const [pendingRes, approvedRes, netRevenueRes, appointmentsRes] =
@@ -75,6 +74,7 @@ export const useAppointments = (selectedDate) => {
   const onAccept = useMutation({
     // API Request
     mutationFn: (id) =>
+      console.log("Onaylama mutation fonksiyonu çağrıldı, ID:", id) ||
       api.patch(`/dashboard/appointments/${id}`, { status: "approved" }),
 
     // Başarılı Onaylama
@@ -84,7 +84,6 @@ export const useAppointments = (selectedDate) => {
     },
 
     onError: (err) => {
-      setRemovingItemId(null); // Hata durumunda silme animasyonunu iptal et
       console.log("Onaylama hatası:", err);
     },
   });
@@ -113,7 +112,6 @@ export const useAppointments = (selectedDate) => {
     },
 
     onError: (err) => {
-      setRemovingItemId(null); // Hata durumunda silme animasyonunu iptal et
       console.log("İptal hatası:", err);
     },
   });

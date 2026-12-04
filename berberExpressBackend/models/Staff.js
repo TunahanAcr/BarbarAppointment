@@ -1,3 +1,4 @@
+// Staff Modeli kendi randevusu, kendi puanı ve bilgileri olan bir model olduğu için barber modelinden ayrı bir model olarak tasarlandı. Bu sayede her berberin birden fazla çalışanı olabilir ve her çalışanın kendi randevuları, puanları ve bilgileri olur.
 const mongoose = require("mongoose");
 
 const staffSchema = new mongoose.Schema({

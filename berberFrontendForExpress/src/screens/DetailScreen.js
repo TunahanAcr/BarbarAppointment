@@ -43,8 +43,12 @@ export default function DetailScreen({ navigation }) {
         const response = await api.get(`/staffs/barber/${barber._id}`);
         setStaffList(response.data.data);
 
-        if (response.data.data.length === 0) {
+        // Eğer dükkanın çalışanı varsa default olarak ilk çalışanı seçili yap
+        if (response.data.data.length > 0) {
           setSelectedStaff(response.data.data[0]);
+          // Eğer dükkanın çalışanı yoksa selectedStaff'ı null yap ki undefined hatası almasın
+        } else {
+          setSelectedStaff(null);
         }
       } catch (error) {
         console.error("Personel Getirme Hatası:", error);
@@ -83,7 +87,8 @@ export default function DetailScreen({ navigation }) {
   }, [barber]); //Sadece bir kez çalışır sotredan veri gelince çalıştırsın dependecy arraye ekledik
 
   useEffect(() => {
-    if (selectedDate !== null && selectedStaff !== null) {
+    // Eğer tarih ve personel seçiliyse dolu saatleri çek, değilse dolu saatleri temizle
+    if (selectedDate && selectedStaff) {
       chechkAvailability();
     } else {
       setBookedTimes([]); // Eğer tarih veya personel seçili değilse dolu saatleri temizle
@@ -92,6 +97,8 @@ export default function DetailScreen({ navigation }) {
   }, [selectedDate, selectedStaff]); //SelectedDate veya selectedStaffId veya time değiştiğinde dolu saatleri tekrar çekmek için useEffect
 
   const chechkAvailability = async () => {
+    // Eğer personel seçili değilse veya personel id'si yoksa fonksiyondan çık
+    if (!selectedStaff || !selectedStaff._id) return;
     try {
       const selectedDateObject = days.find((d) => d.id === selectedDate);
 

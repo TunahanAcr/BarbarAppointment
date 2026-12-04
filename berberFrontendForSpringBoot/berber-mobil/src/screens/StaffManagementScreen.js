@@ -41,19 +41,29 @@ export default function StaffManagementScreen({ navigation }) {
 
   // --- MODAL (YENİ EKLEME) STATE'LERİ ---
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [newStaff, setNewStaff] = useState({ firstName: "", lastName: "" });
+  const [newStaff, setNewStaff] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+  });
 
   // --- FONKSİYONLAR ---
   const handleAddStaff = () => {
-    if (!newStaff.firstName.trim() || !newStaff.lastName.trim()) {
-      Alert.alert("Hata", "Lütfen ad ve soyad alanlarını doldurun.");
+    if (
+      !newStaff.firstName.trim() ||
+      !newStaff.lastName.trim() ||
+      !newStaff.email.trim() ||
+      !newStaff.password.trim()
+    ) {
+      Alert.alert("Hata", "Lütfen tüm alanları doldurun.");
       return;
     }
 
     addStaffMutation.mutate(newStaff, {
       onSuccess: () => {
         setIsModalVisible(false);
-        setNewStaff({ firstName: "", lastName: "" });
+        setNewStaff({ firstName: "", lastName: "", email: "", password: "" });
         addStaffMutation.reset(); // ✅
       },
       onError: () => {
@@ -213,6 +223,31 @@ export default function StaffManagementScreen({ navigation }) {
                 value={newStaff.lastName}
                 onChangeText={(text) =>
                   setNewStaff({ ...newStaff, lastName: text })
+                }
+              />
+
+              {/* YENİ EKLENEN: E-POSTA İNPUTU */}
+              <TextInput
+                style={styles.input}
+                placeholder="E-posta"
+                placeholderTextColor={Colors.textFaint}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={newStaff.email}
+                onChangeText={(text) =>
+                  setNewStaff({ ...newStaff, email: text })
+                }
+              />
+
+              {/* YENİ EKLENEN: ŞİFRE İNPUTU */}
+              <TextInput
+                style={styles.input}
+                placeholder="Giriş Şifresi"
+                placeholderTextColor={Colors.textFaint}
+                secureTextEntry={true}
+                value={newStaff.password}
+                onChangeText={(text) =>
+                  setNewStaff({ ...newStaff, password: text })
                 }
               />
 

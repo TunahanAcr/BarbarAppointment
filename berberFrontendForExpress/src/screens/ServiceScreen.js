@@ -35,6 +35,7 @@ export default function ServiceScreen({ navigation }) {
         if (!barber) return navigation.goBack(); //Berber seçilmediyse geri dön
         const response = await api.get(`/barbers/${barber._id}`);
         setServices(response.data);
+        console.log("Hizmetler çekildi:", response.data);
       } catch (err) {
         console.error("Hizmetler çekilemedi:", err);
       } finally {
@@ -67,7 +68,7 @@ export default function ServiceScreen({ navigation }) {
               toggleService(service, barber); //Sonra yenisini ekle
             },
           },
-        ]
+        ],
       );
       return;
     }
@@ -99,7 +100,7 @@ export default function ServiceScreen({ navigation }) {
 
           {services.map((service) => {
             const isSelected = selectedServices.some(
-              (s) => s._id === service._id
+              (s) => s._id === service._id,
             );
 
             return (
@@ -115,9 +116,7 @@ export default function ServiceScreen({ navigation }) {
                 {/* Sol taraf isim ve süre */}
                 <View>
                   <Text style={styles.serviceName}>{service.name}</Text>
-                  <Text style={styles.serviceDuration}>
-                    {service.duration}
-                  </Text>
+                  <Text style={styles.serviceDuration}>{service.duration}</Text>
                 </View>
 
                 {/* Sağ taraf fiyat ve + ikonu */}

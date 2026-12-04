@@ -1,5 +1,4 @@
 import axios from "axios";
-import { AuthContext } from "../context/AuthContext";
 import { useContext } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
@@ -16,6 +15,7 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    console.log(config.headers.Authorization);
     return config;
   },
   (error) => {
@@ -47,7 +47,7 @@ export const setupInterceptors = (logout) => {
         const status = error.response.status; // Backendden gelen hata kodu
         const data = error.response.data; // Backendden gelen error mesajı
 
-        if ((status === 401 || status === 403) && !isLoggingOut) {
+        if (status === 401 && !isLoggingOut) {
           isLoggingOut = true; // Kilidi kapat ki diğer hatalar tetiklemesin
 
           Alert.alert("Oturum kapandı", "Lütfen tekrar giriş yapın.");
@@ -59,6 +59,8 @@ export const setupInterceptors = (logout) => {
           setTimeout(() => {
             isLoggingOut = false;
           }, 2000);
+        } else if (status === 403) {
+          Alert.alert("Yetkisiz işlem", "Bu işlemi yapmaya yetkiniz yok.");
         } else if (status === 400) {
           if (typeof data === "object") {
             const errorMesages = Object.values(data).join("\n");

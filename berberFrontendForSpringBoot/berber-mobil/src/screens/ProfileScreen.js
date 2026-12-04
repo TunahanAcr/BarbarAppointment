@@ -35,16 +35,18 @@ export default function ProfileScreen({ navigation }) {
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{getInitials(user?.name)}</Text>
       </View>
-
       <Text style={styles.welcomeText}>Hoş geldin, {user?.name}!</Text>
       {user?.email && <Text style={styles.emailText}>{user.email}</Text>}
 
-      <TouchableOpacity
-        style={styles.menuItem}
-        onPress={() => navigation.navigate("StaffManagement")}
-      >
-        <Text style={styles.menuText}>👥 Çalışan Yönetimi</Text>
-      </TouchableOpacity>
+      {/* Sadece ROLE_OWNER rolüne sahip kullanıcılar için Çalışan Yönetimi butonunu göster */}
+      {user?.role === "ROLE_OWNER" && (
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => navigation.navigate("StaffManagement")}
+        >
+          <Text style={styles.menuText}>👥 Çalışan Yönetimi</Text>
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
         style={styles.logoutButton}
         activeOpacity={0.85}

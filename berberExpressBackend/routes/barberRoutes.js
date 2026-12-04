@@ -9,7 +9,7 @@ const {
 } = require("../controllers/barberController");
 
 router.get("/nearby", getNearbyBarbers);
-router.get("/", getAllBarbers);
+// Deneme amaçlı router.get("/", getAllBarbers);
 router.get("/:barberId", getBarberById);
 
 module.exports = router;

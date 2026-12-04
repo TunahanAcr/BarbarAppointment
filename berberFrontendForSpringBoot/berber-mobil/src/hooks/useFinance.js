@@ -19,7 +19,7 @@ export const useFinance = (year, month) => {
       api.get(`/expenses/monthly`, {
         params: { year: year, month: month },
       }),
-      api.get(`/dashboard/appointments/barber/${barberId}/monthly-revenue`, {
+      api.get(`/dashboard/appointments/barber/monthly-revenue`, {
         params: { year: year, month: month },
       }),
     ];

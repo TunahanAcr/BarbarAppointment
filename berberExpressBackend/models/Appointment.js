@@ -37,7 +37,7 @@ const AppointmentSchema = new mongoose.Schema({
 
   status: {
     type: String,
-    enum: ["pending", "approved", "completed", "no-show", "cancelled"],
+    enum: ["pending", "approved", "completed", "noShow", "cancelled"],
     default: "pending",
   },
 
@@ -87,7 +87,7 @@ const AppointmentSchema = new mongoose.Schema({
 
 //Aynı berber, aynı gün, aynı saatte sadece 1 randevu olabilir
 AppointmentSchema.index(
-  { barberId: 1, date: 1, time: 1 },
+  { barberId: 1, staffId: 1, date: 1, time: 1 },
   { unique: true, partialFilterExpression: { isActive: true } }, //İptal edilmiş randevuları dikkate alma
 );
 

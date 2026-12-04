@@ -43,6 +43,12 @@ const Tab = createBottomTabNavigator();
 function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   console.log("Safe Area Insets:", insets); // Güvenli alan boşluklarını kontrol et
+
+  // AuthContext'ten kullanıcı bilgilerini alıyoruz
+  const { user } = useContext(AuthContext);
+
+  // Kullanıcının rolünü kontrol ediyoruz
+  const isOwner = user?.role === "ROLE_OWNER"; // Kullanıcının rolünü kontrol et
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -94,11 +100,16 @@ function MainTabNavigator() {
         component={AppointmentsScreen}
         options={{ title: "Ajanda" }}
       />
-      <Tab.Screen
-        name="Finance"
-        component={FinanceScreen}
-        options={{ title: "Kasa" }}
-      />
+
+      {/* Sadece ROLE_OWNER rolüne sahip kullanıcılar için Finance sekmesini
+        göster*/}
+      {isOwner && (
+        <Tab.Screen
+          name="Finance"
+          component={FinanceScreen}
+          options={{ title: "Kasa" }}
+        />
+      )}
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
@@ -111,6 +122,8 @@ function MainTabNavigator() {
 function RootNavigation() {
   const { isLoggedIn, checkingAuth, user } = useContext(AuthContext);
 
+  console.log("kullanıcı bilgileri:", user);
+
   if (checkingAuth) {
     // Yükleme ekranı da koyu temaya uygun olmalı
     return <LoadingScreen />;
@@ -122,24 +135,28 @@ function RootNavigation() {
         başlıkları Tab Navigator içinden yöneteceğiz. 
       */}
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {isLoggedIn ? (
-          user.role === "ADMIN" ? (
-            <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
-          ) : (
-            <>
-              <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-              <Stack.Screen name="Checkout" component={CheckoutScreen} />
+        {/* Giriş yapmamış kullanıcılar için login ve signup ekranları */}
+        {!isLoggedIn ? (
+          <>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Signup" component={SignupScreen} />
+          </>
+        ) : //  Giriş yapmış kullanıcılar için ana sekmeler ve diğer ekranlar
+        user.role === "ROLE_ADMIN" ? (
+          <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
+        ) : (
+          <>
+            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+            <Stack.Screen name="Checkout" component={CheckoutScreen} />
+
+            {/* Sadece ROLE_OWNER rolüne sahip kullanıcılar için Çalışan Yönetimi ekranını göster */}
+            {user.role === "ROLE_OWNER" && (
               <Stack.Screen
                 name="StaffManagement"
                 component={StaffManagementScreen}
                 options={{ title: "Çalışan Yönetimi", headerBackTitle: "Geri" }}
               />
-            </>
-          )
-        ) : (
-          <>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Signup" component={SignupScreen} />
+            )}
           </>
         )}
       </Stack.Navigator>

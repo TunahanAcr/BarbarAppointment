@@ -1,7 +1,6 @@
 const Appointment = require("../models/Appointment");
 const Barber = require("../models/Barber");
 const { appointmentSchema } = require("../validation");
-const Service = require("../models/Service");
 const asyncHandler = require("../middleware/asyncHandler");
 const CustomError = require("../utils/CustomError");
 const { generateIyzicoUrl } = require("../services/paymentService");
@@ -21,9 +20,10 @@ exports.createAppointment = asyncHandler(async (req, res, next) => {
   const { barberId, time, fullDate } = req.body; //Frontend den gelen berberId ve saat ve tarihi alıyoruz
 
   // Lean sadece ham JSON verisi döndürür, gereksiz yükleri atar.
+  //Berberin çalışma saatlerini ve hizmetlerini alıyoruz
   const barber = await Barber.findById(barberId)
-    .select("workingHours -_id")
-    .lean(); //Berberin çalışma saatlerini alıyoruz
+    .select("workingHours services -_id")
+    .lean();
 
   if (!barber) {
     throw new CustomError("Berber bulunamadı", 404);
@@ -109,19 +109,24 @@ exports.createAppointment = asyncHandler(async (req, res, next) => {
     );
   }
 
-  //Toplam fiyatı db den hesapla
-  const servicesFromDb = await Service.find({
-    _id: { $in: services.map((s) => s._id) },
-  });
+  // Müşterinin seçtiği hizmetlerin id lerini alıyoruz
+  const requestedServiceIds = services.map((service) => service._id.toString());
 
-  if (servicesFromDb.length !== services.length) {
+  // Db den berberin hizmetlerini alıyoruz ve müşterinin seçtiği hizmetlerle eşleşenleri filtreliyoruz
+  const selectedServicesFromDb = barber.services.filter((service) =>
+    requestedServiceIds.includes(service._id.toString()),
+  );
+
+  // Dbden eşleştirdiğimiz hizmetlerin sayısı ile müşterinin seçtiği hizmetlerin sayısını karşılaştırıyoruz. Eğer eşleşen hizmet sayısı farklıysa, bu demektir ki müşterinin seçtiği hizmetlerden bazıları geçersiz.
+  if (selectedServicesFromDb.length !== services.length) {
     throw new CustomError(
       "Üzgünüz, seçtiğiniz hizmetlerden bazıları geçersiz. Lütfen tekrar deneyin.",
       400,
     );
   }
 
-  const totalPrice = servicesFromDb.reduce(
+  // Toplam fiyatı dbden gelen veriyle hesaplıyoruz
+  const totalPrice = selectedServicesFromDb.reduce(
     (sum, service) => sum + service.price,
     0,
   );
