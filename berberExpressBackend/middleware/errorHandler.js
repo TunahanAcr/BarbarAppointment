@@ -22,7 +22,7 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // instanceof operatörü ile err nesnesinin CustomError sınıfından türetilip türetilmediğini kontrol ediyoruz. Eğer türetilmemişse, yeni bir CustomError nesnesi oluşturuyoruz ve err nesnesinin message ve statusCode özelliklerini kullanıyoruz. Eğer err nesnesinde bu özellikler yoksa, varsayılan olarak "Sunucu Hatası" mesajını ve 500 durum kodunu kullanıyoruz.
-  if (!(err instanceof CustomError)) {
+  if (!(customError instanceof CustomError)) {
     customError = new CustomError(
       err.message || "Sunucu Hatası",
       err.statusCode || 500,

@@ -33,8 +33,7 @@ exports.generateIyzicoUrl = async (appointment, user, clientIp) => {
     currency: Iyzipay.CURRENCY.TRY,
     basketId: appointment._id.toString(),
     paymentGroup: Iyzipay.PAYMENT_GROUP.PRODUCT,
-    callbackUrl:
-      "https://thinner-stifle-unvarying.ngrok-free.dev/api/payment/callback",
+    callbackUrl: "https://maykil.tail0779d8.ts.net/api/payment/callback",
     enabledInstallments: [1],
     buyer: {
       id: user.id.toString(),

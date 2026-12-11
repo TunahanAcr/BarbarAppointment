@@ -47,6 +47,12 @@ const reviewSchema = new mongoose.Schema(
       max: 5,
     },
 
+    comment: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+
     tags: [
       {
         type: String,
@@ -61,10 +67,10 @@ const reviewSchema = new mongoose.Schema(
       },
     ],
 
-    comment: {
+    status: {
       type: String,
-      trim: true,
-      maxlength: 500,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
     },
   },
   { timestamps: true },
@@ -72,7 +78,7 @@ const reviewSchema = new mongoose.Schema(
 
 // Yorumları barberId sine göre küçükten büyüğe sırala ve grupla
 // Sonra her berberin kendi içindeki yorumları en yeniden en eskiye sırala
-reviewSchema.index({ "barber.id": 1, createdAt: -1 });
-reviewSchema.index({ "staff.id": 1, createdAt: -1 });
+reviewSchema.index({ "barber.id": 1, status: 1, createdAt: -1 });
+reviewSchema.index({ "staff.id": 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Review", reviewSchema);
