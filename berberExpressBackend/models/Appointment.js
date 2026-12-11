@@ -78,6 +78,8 @@ const AppointmentSchema = new mongoose.Schema({
   },
 
   isActive: { type: Boolean, default: true }, //Randevu aktif mi? (iptal edilirse false olur)
+  isReviewed: { type: Boolean, default: false },
+
   createdAt: {
     //Ne zaman aldı
     type: Date,

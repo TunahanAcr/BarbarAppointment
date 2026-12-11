@@ -2,8 +2,9 @@ const Barber = require("../models/Barber");
 const asyncHandler = require("../middleware/asyncHandler");
 
 // Bütün berberleri getir anasayfa için
-/*
+
 exports.getAllBarbers = asyncHandler(async (req, res) => {
+  console.log("Metot tetiklendi");
   const barbers = await Barber.aggregate([
     {
       $lookup: {
@@ -15,7 +16,7 @@ exports.getAllBarbers = asyncHandler(async (req, res) => {
     },
   ]);
   res.json(barbers);
-});*/
+});
 
 // Berber Servicesini getir
 // Bu zaten bir vitrin verisi olduğu için berberid sini paramstan alıyoruz idor oluşmaz
@@ -73,6 +74,8 @@ exports.getNearbyBarbers = asyncHandler(async (req, res) => {
       },
     },
   ]);
+
+  console.log("Gelen data:", nearbyBarbers);
 
   res.status(200).json({
     success: true,

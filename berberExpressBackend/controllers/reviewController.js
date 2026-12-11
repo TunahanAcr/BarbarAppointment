@@ -3,16 +3,10 @@ const Appointment = require("../models/Appointment");
 const CustomError = require("../utils/CustomError");
 const Staff = require("../models/Staff");
 const Barber = require("../models/Barber");
+const Review = require("../models/Review");
 
+// Randevu oluşturma
 exports.createReview = asyncHandler(async (req, res, next) => {
-  // Reqbody den appointmentId sini puanı yorumu ve taglari Tokenden userId yi alıyoruz
-  const { appointmentId, rating, comment, tags } = req.body;
-  const userId = req.user.id;
-
-  if (!appointment) {
-    throw new CustomError("Randevu bulunamadı", 404);
-  }
-
   // Mongoose transaction
   // Önce session başlatırız
   const session = await mongoose.startSession();
@@ -24,8 +18,24 @@ exports.createReview = asyncHandler(async (req, res, next) => {
   // Transactiona dahil olan işlemlerin sonuna bu şekilde session objesini vermeliyiz
   // findById metodu sadece id ye göreme arama yapar ve eğer id undefined gelmişse bunu farkeder ve null veya hata döner
   try {
+    // Reqbody den appointmentId sini puanı yorumu ve taglari Tokenden userId yi alıyoruz
+    const { appointmentId, rating, comment, tags } = req.body;
+    const userId = req.user.id;
+
+    if (!appointmentId) {
+      throw new CustomError("Randevu Id si eksik veya hatalı geldi", 400);
+    }
+
+    if (!rating || rating < 1 || rating > 5) {
+      throw new CustomError("Puanlama 1 ile 5 arasında olmalıdır", 400);
+    }
+
     const appointment =
       await Appointment.findById(appointmentId).session(session);
+
+    if (!appointment) {
+      throw new CustomError("Randevu bulunamadı.", 404);
+    }
 
     if (appointment.userId.toString() != userId) {
       throw new CustomError(
@@ -41,18 +51,8 @@ exports.createReview = asyncHandler(async (req, res, next) => {
       );
     }
 
-    // findOne sadece id yerine name email vb şeylere göre arama yapmayı sağlar.
-    // Ama undefined bir şey geldiyse bunu farketmez ve collectionda karşısına çıkan ilk documenti döndürür güvenlik riski
-    // Bu yüzden findOne kullandığında her zaman önce verinin varlığından emin ol
-    if (!appointmentId) {
-      throw new CustomError("Randevu Id si eksik veya hatalı geldi");
-    }
-
-    const existingReview = await Review.findOne({
-      appointment: appointmentId,
-    }).session(session);
-    if (existingReview) {
-      throw new CustomError("Bu randevu için zaten yorum yapılmış", 401);
+    if (appointment.isReviewed) {
+      throw new CustomError("Bu randevu için zaten yorum yapılmış", 409);
     }
 
     // Kontrolleri geçtikten sonra yorumu oluştur ve kaydet
@@ -71,65 +71,25 @@ exports.createReview = asyncHandler(async (req, res, next) => {
           rating: rating,
           comment: comment,
           tags: tags || [],
+          status: "pending",
         },
       ],
       { session },
     );
 
-    // Staffın puanını güncelle
-    // Aggregation ile ustanın tüm yorumlarının ortalamasını alıyoruz
-    // Aggregationlarda $match her zaman ilk sırada olmalıdır yoksa yazdığımız db indexleri çalışmaz
-    const staffStats = await Review.aggregate([
-      { $match: { "staff.id": appointment.staffId } },
-      {
-        // Zaten staffId ye göre match işlemi yapıp sadece o çalışanın yorumları elimizde olduğu için tekrardan aynı id ile gruplamaya gerek yok null yazabiliriz ama _id vermek syntax zorunluluğu
-        $group: {
-          _id: null, // id ye göre grupla
-          avgRating: { $avg: "$rating" }, // $avg operatörü ile rating fieldının ortalamasını al avgRatinge koy
-          totalReviews: { $sum: 1 }, // Her yorum geldipinde totalReviewsi 1 arttır
-        },
-      },
-    ]).session(session);
-
-    if (staffStats.length > 0) {
-      await Staff.findByIdAndUpdate(
-        appointment.staffId,
-        {
-          rating: Number(staffStats[0].avgRating.toFixed(1)),
-          reviewCount: staffStats[0].totalReviews,
-        },
-        { session },
-      );
-    }
-
-    const barberStats = await Review.aggregate([
-      { $match: { "barber.id": appointment.barberId } },
-      {
-        $group: {
-          _id: null,
-          avgRating: { $avg: "$rating" },
-          totalReviews: { $sum: 1 },
-        },
-      },
-    ]).session(session);
-
-    if (barberStats.length > 0) {
-      await Barber.findByIdAndUpdate(
-        appointment.barberId,
-        {
-          rating: Number(barberStats[0].avgRating.toFixed(1)),
-          reviewCount: barberStats[0].totalReviews,
-        },
-        { session },
-      );
-    }
+    // 2. Randevuyu değerlendirildi olarak işaretle
+    await Appointment.findByIdAndUpdate(
+      appointmentId,
+      { isReviewed: true },
+      { session },
+    );
 
     // Her şey kusursuz işledi db ye kalıcı olarak yaz sessionı sonlandır
     await session.commitTransaction();
 
     res.status(201).json({
       success: true,
-      message: "Yorumunuz başarıyla kaydedildi",
+      message: "Yorumunuz alındı, onaylandıktan sonra yayınlanacaktır.",
       data: newReview[0],
     });
   } catch (error) {
@@ -143,18 +103,25 @@ exports.createReview = asyncHandler(async (req, res, next) => {
   }
 });
 
+// Sadece approved randevuları çekme
 exports.getBarberReviews = asyncHandler(async (req, res, next) => {
   const { barberId } = req.params;
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 10;
   const skip = (page - 1) * limit;
 
-  const reviews = await Review.find({ "barber.id": barberId })
+  const reviews = await Review.find({
+    "barber.id": barberId,
+    status: "approved",
+  })
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit);
 
-  const total = await Review.countDocuments({ "barber.id": barberId });
+  const total = await Review.countDocuments({
+    "barber.id": barberId,
+    status: "approved",
+  });
 
   res.status(200).json({
     success: true,
